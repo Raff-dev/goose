@@ -5,7 +5,8 @@ Goose is built around ordinary Python test functions plus `goose.case(...)`.
 Use the scaffold README's mental model: **think of Goose as pytest for LLM agents.**
 
 If you want the shortest integration path, start with [`getting-started.md`](getting-started.md) first and come back to
-this page as reference.
+this page as reference. To have an AI assistant design and write these tests for you, see
+[`writing-tests-with-ai.md`](writing-tests-with-ai.md).
 
 ## Test discovery
 
