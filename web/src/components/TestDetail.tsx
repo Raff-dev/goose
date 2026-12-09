@@ -288,8 +288,8 @@ export function TestDetail({ test, result, status: statusProp, clearBlocked, exp
           <h3 className="mb-2 font-semibold text-slate-700">Tool calls</h3>
           {!expectedTools.length && !extraTools.length ? <p className="text-slate-500">No specific tool expectations.</p> : (
             <ul className="space-y-2">
-              {expectedTools.map(name => <li key={name} className="flex flex-wrap gap-2"><span className={missingTools.includes(name) ? 'text-red-600' : 'text-green-700'}>{missingTools.includes(name) ? 'Missing' : 'Called'}</span><code>{name}</code></li>)}
-              {extraTools.map(name => <li key={name} className="flex flex-wrap gap-2 text-amber-700"><span>Unexpected</span><code>{name}</code></li>)}
+              {expectedTools.map(name => <li key={name} className={`rounded-md border p-3 ${missingTools.includes(name) ? 'border-red-100 bg-red-50 text-red-800' : 'border-green-100 bg-green-50 text-green-800'}`}><span className="mr-2 text-xs font-semibold">{missingTools.includes(name) ? 'Missing' : 'Called'}</span><code>{name}</code></li>)}
+              {extraTools.map(name => <li key={name} className="rounded-md border border-amber-100 bg-amber-50 p-3 text-amber-800"><span className="mr-2 text-xs font-semibold">Unexpected</span><code>{name}</code></li>)}
             </ul>
           )}
         </section>
