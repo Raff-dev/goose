@@ -1,7 +1,7 @@
 
 import { MouseEvent } from 'react';
 
-import type { TestResultModel } from '../api/types';
+import type { TestHistorySummary, TestResultModel } from '../api/types';
 
 function getActualToolCalls(result: TestResultModel | undefined): string[] {
   if (!result?.response?.messages) return [];
@@ -18,6 +18,8 @@ function getExtraToolCalls(result: TestResultModel | undefined): string[] {
 
 interface TestRowProps {
   name: string;
+  historySummary?: TestHistorySummary;
+  historyLoaded: boolean;
   status: 'passed' | 'failed' | 'queued' | 'running' | 'not-run';
   duration?: number;
   result?: TestResultModel | undefined;
@@ -26,7 +28,7 @@ interface TestRowProps {
   detailsHref: string;
 }
 
-export function TestRow({ name, status, duration, result, onViewDetails, onRunTest, detailsHref }: TestRowProps) {
+export function TestRow({ historySummary, historyLoaded, name, status, duration, result, onViewDetails, onRunTest, detailsHref }: TestRowProps) {
   const failureType = result?.error_type ?? null;
   const totalTokens = result?.total_tokens ?? 0;
   const extraToolCalls = getExtraToolCalls(result);
@@ -97,6 +99,17 @@ export function TestRow({ name, status, duration, result, onViewDetails, onRunTe
         </div>
       )}
         </div>
+      </td>
+      <td className="px-4 py-3 text-right tabular-nums text-slate-700" title="Completed results retained in history">
+        {historyLoaded ? (historySummary?.run_count ?? 0).toLocaleString() : '—'}
+      </td>
+      <td className="px-4 py-3 text-right tabular-nums text-slate-500 whitespace-nowrap" title={historySummary ? `${historySummary.passed_count} passed / ${historySummary.run_count} completed` : undefined}>
+        {historySummary?.run_count ? `${Math.round(historySummary.passed_count / historySummary.run_count * 100)}%` : '—'}
+      </td>
+      <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
+        {historySummary?.last_run_at ? <time dateTime={historySummary.last_run_at} title={new Date(historySummary.last_run_at).toLocaleString()}>
+          {new Date(historySummary.last_run_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+        </time> : '—'}
       </td>
       <td className="px-4 py-3 text-right tabular-nums text-slate-500 whitespace-nowrap">{durationLabel ?? '—'}</td>
       <td className="px-4 py-3 text-right tabular-nums text-slate-500">{result && (status === 'passed' || status === 'failed') ? totalTokens.toLocaleString() : '—'}</td>

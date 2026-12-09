@@ -1,12 +1,13 @@
 
 import { useMemo } from 'react';
 
-import type { TestResultModel, TestStatus, TestSummary } from '../api/types';
+import type { TestHistorySummary, TestResultModel, TestStatus, TestSummary } from '../api/types';
 import { useTestingViewState } from '../context/TestingViewStateContext';
 import { TestRow } from './TestRow';
 
 interface TestTableProps {
   tests: TestSummary[];
+  historySummary?: Record<string, TestHistorySummary>;
   resultsMap: Map<string, TestResultModel>;
   statusMap: Map<string, TestStatus | 'not-run'>;
   onlyFailures: boolean;
@@ -15,7 +16,7 @@ interface TestTableProps {
   onRunModule: (moduleName: string, moduleTests: TestSummary[]) => void;
 }
 
-export function TestTable({ tests, resultsMap, statusMap, onlyFailures, onViewDetails, onRunTest, onRunModule }: TestTableProps) {
+export function TestTable({ historySummary, tests, resultsMap, statusMap, onlyFailures, onViewDetails, onRunTest, onRunModule }: TestTableProps) {
   const { collapsedModules, toggleModule } = useTestingViewState();
 
   const filtered = useMemo(() => {
@@ -103,6 +104,9 @@ export function TestTable({ tests, resultsMap, statusMap, onlyFailures, onViewDe
                       <tr className="border-b border-slate-200 bg-slate-50/50 text-left text-xs text-slate-500">
                         <th scope="col" className="px-4 py-2.5 font-medium">Test name</th>
                         <th scope="col" className="px-4 py-2.5 font-medium">Status</th>
+                        <th scope="col" className="px-4 py-2.5 text-right font-medium" title="Completed results retained in history">Runs</th>
+                        <th scope="col" className="px-4 py-2.5 text-right font-medium">Pass rate</th>
+                        <th scope="col" className="px-4 py-2.5 font-medium whitespace-nowrap">Last completed</th>
                         <th scope="col" className="px-4 py-2.5 text-right font-medium">Duration</th>
                         <th scope="col" className="px-4 py-2.5 text-right font-medium">Tokens</th>
                         <th scope="col" className="px-4 py-2.5 text-right font-medium">Actions</th>
@@ -116,6 +120,8 @@ export function TestTable({ tests, resultsMap, statusMap, onlyFailures, onViewDe
                         <TestRow
                           key={test.qualified_name}
                           name={test.name}
+                          historySummary={historySummary?.[test.qualified_name]}
+                          historyLoaded={historySummary !== undefined}
                           status={status}
                           duration={result?.duration}
                           result={result}

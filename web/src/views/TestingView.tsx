@@ -7,7 +7,7 @@ import { TestDetail } from '../components/TestDetail';
 import { TestTable } from '../components/TestTable';
 import { useGlobalError } from '../context/GlobalErrorContext';
 import { useTestingViewState } from '../context/TestingViewStateContext';
-import { useClearHistory, useCreateRun, useHistory, useRun, useRuns, useTests } from '../hooks';
+import { useClearHistory, useCreateRun, useHistory, useHistorySummary, useRun, useRuns, useTests } from '../hooks';
 import { getErrorMessage } from '../utils/errors';
 
 export function TestingView() {
@@ -23,6 +23,7 @@ export function TestingView() {
   } = useTests();
   const { data: runs = [], isLoading: runsLoading } = useRuns();
   const { data: history = {}, isLoading: historyLoading } = useHistory();
+  const { data: historySummary, error: historySummaryError } = useHistorySummary();
   const createRunMutation = useCreateRun();
   const clearHistoryMutation = useClearHistory();
 
@@ -183,7 +184,7 @@ export function TestingView() {
   };
 
   const latestRun = runs[0];
-  const currentError = getErrorMessage(testsError) || getErrorMessage(createRunMutation.error) || latestRun?.error || null;
+  const currentError = getErrorMessage(testsError) || getErrorMessage(historySummaryError) || getErrorMessage(createRunMutation.error) || latestRun?.error || null;
 
   useEffect(() => {
     setError(currentError);
@@ -234,6 +235,7 @@ export function TestingView() {
             isClearingHistory={clearHistoryMutation.isPending}
           />
           <TestTable
+            historySummary={historySummary}
             tests={tests}
             resultsMap={resultsMap}
             statusMap={statusMap}

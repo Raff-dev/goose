@@ -1,6 +1,6 @@
 import axios, { type AxiosInstance } from "axios";
 
-import type { JobResource, RunRequestPayload, TestResultModel, TestSummary } from "./types";
+import type { JobResource, RunRequestPayload, TestHistorySummary, TestResultModel, TestSummary } from "./types";
 
 export const API_BASE_URL = (import.meta.env.VITE_GOOSE_API_URL as string | undefined)?.replace(/\/+$/, "") || "http://localhost:8730";
 
@@ -28,6 +28,11 @@ export const apiClient = {
   async createRun(payload: RunRequestPayload | undefined = undefined): Promise<JobResource> {
     const body: RunRequestPayload | undefined = payload?.tests?.length ? payload : undefined;
     const response = await http.post<JobResource>('/testing/runs', body);
+    return response.data;
+  },
+
+  async getHistorySummary(): Promise<Record<string, TestHistorySummary>> {
+    const response = await http.get<Record<string, TestHistorySummary>>('/testing/history-summary');
     return response.data;
   },
 

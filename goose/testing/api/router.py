@@ -9,7 +9,7 @@ from goose.core.config import GooseConfig
 from goose.core.reload import runtime_lock
 from goose.testing.api.jobs import JobNotifier, JobQueue
 from goose.testing.api.persistence import TestRunStore
-from goose.testing.api.schema import JobResource, RunRequest, TestResultModel, TestSummary
+from goose.testing.api.schema import JobResource, RunRequest, TestHistorySummary, TestResultModel, TestSummary
 from goose.testing.discovery import load_from_qualified_name
 from goose.testing.exceptions import UnknownTestError
 from goose.testing.models.tests import TestDefinition, TestResult
@@ -159,3 +159,16 @@ def clear_test_history(qualified_name: str) -> None:
 
 
 __all__ = ["router"]
+
+
+@router.get("/history-summary", response_model=dict[str, TestHistorySummary])
+def get_history_summary() -> dict[str, TestHistorySummary]:
+    """Summarize persisted results in one request for the test table."""
+    summaries: dict[str, TestHistorySummary] = {}
+    for run in test_run_store.get_all_runs():
+        summary = summaries.setdefault(run.result.qualified_name, TestHistorySummary())
+        summary.run_count += 1
+        summary.passed_count += int(run.result.passed)
+        if summary.last_run_at is None or run.timestamp > summary.last_run_at:
+            summary.last_run_at = run.timestamp
+    return summaries

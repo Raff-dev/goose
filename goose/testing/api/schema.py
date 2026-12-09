@@ -202,3 +202,11 @@ __all__ = [
     "TestResultModel",
     "TestSummary",
 ]
+
+
+class TestHistorySummary(BaseModel):
+    """Statistics for completed results retained in test history."""
+
+    run_count: int = 0
+    passed_count: int = 0
+    last_run_at: datetime | None = None

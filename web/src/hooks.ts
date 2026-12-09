@@ -205,6 +205,7 @@ export const useClearHistory = () => {
     onSuccess: () => {
       // Clear the history cache and refetch
       queryClient.setQueryData(['history'], {});
+      queryClient.invalidateQueries({ queryKey: ['history', 'summary'] });
       // Also clear runs since we're resetting state
       queryClient.setQueryData(['runs'], []);
     },
@@ -218,6 +219,7 @@ export const useClearTestHistory = () => {
     onSuccess: (_, qualifiedName) => {
       // Clear the test-specific history cache
       queryClient.setQueryData(['history', qualifiedName], []);
+      queryClient.invalidateQueries({ queryKey: ['history', 'summary'] });
       // Remove from global history cache
       queryClient.setQueryData(['history'], (old: Record<string, TestResultModel> | undefined) => {
         if (!old) return {};
@@ -242,3 +244,8 @@ export const useDeleteTestRun = () => {
     },
   });
 };
+
+export const useHistorySummary = () => useQuery({
+  queryKey: ['history', 'summary'],
+  queryFn: apiClient.getHistorySummary,
+});

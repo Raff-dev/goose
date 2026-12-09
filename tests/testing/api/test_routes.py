@@ -169,3 +169,31 @@ def test_enqueue_next_test_while_worker_is_running(monkeypatch):
         assert finished.wait(2)
         assert executions == ["test_first", "test_second"]
         assert client.get(f"/testing/runs/{second.json()['id']}").json()["status"] == "succeeded"
+
+
+def test_history_summary_survives_restart_and_tracks_deletions(monkeypatch, tmp_path):
+    from goose.testing.api.persistence import TestRunStore
+    from goose.testing.api.schema import TestResultModel
+
+    store = TestRunStore(tmp_path)
+    name = "pkg.tests.test_example"
+    passed = TestResultModel(qualified_name=name, module="pkg.tests", name="test_example", passed=True, duration=1)
+    failed = passed.model_copy(update={"passed": False})
+    store.add_run("first", passed)
+    store.add_run("second", failed)
+    last_time = store.get_runs_for_test(name)[-1].timestamp
+    restored = TestRunStore(tmp_path)
+    monkeypatch.setattr(routes, "test_run_store", restored)
+    response = client.get("/testing/history-summary")
+    assert response.status_code == 200
+    summary = response.json()[name]
+    assert summary["run_count"] == 2
+    assert summary["passed_count"] == 1
+    assert datetime.fromisoformat(summary["last_run_at"]) == last_time
+    assert client.delete(f"/testing/history/{name}/1").status_code == 204
+    assert client.get("/testing/history-summary").json()[name]["run_count"] == 1
+    assert client.delete(f"/testing/history/{name}").status_code == 204
+    assert client.get("/testing/history-summary").json() == {}
+    store.add_run("third", passed)
+    assert client.delete("/testing/history").status_code == 204
+    assert client.get("/testing/history-summary").json() == {}

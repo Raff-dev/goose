@@ -42,7 +42,12 @@ The main dashboard view gives you:
 - run summary
 - rerun controls
 - per-test status
+- completed run count, pass rate, and last completion time for each test
 - quick drill-down into a single test
+
+Run statistics use the results retained in history, persist across restarts, and
+refresh when a run finishes or history is deleted. Queued and running tests are
+not counted until their results are saved.
 
 When a case fails, open the detail view:
 
