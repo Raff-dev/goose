@@ -58,7 +58,33 @@ export function TestRow({ historySummary, historyLoaded, name, status, duration,
     ? `${duration.toFixed(2)}s`
     : null;
   return (
-    <tr className="border-b border-slate-100 transition-colors hover:bg-slate-50/80 last:border-0">
+    <tr
+      className="cursor-pointer border-b border-slate-100 transition-colors hover:bg-slate-50/80 last:border-0"
+      onClick={(event) => {
+        if ((event.target as HTMLElement).closest('a, button')) return;
+        if (window.getSelection()?.toString()) return;
+        onViewDetails();
+      }}
+    >
+      <td className="w-24 px-4 py-3" onClick={(event) => event.stopPropagation()}>
+        <button
+          className={
+            `flex items-center gap-1 border rounded-md px-3 py-1 text-sm font-medium transition ` +
+            (status === 'running' || status === 'queued'
+              ? 'border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed opacity-70'
+              : 'border-gray-300 text-gray-700 hover:bg-gray-50')
+          }
+          aria-label={`Run ${name}`}
+          onClick={onRunTest}
+          disabled={status === 'running' || status === 'queued'}
+          title={status === 'running' || status === 'queued' ? 'Test is running or queued' : 'Run test'}
+        >
+          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z"/>
+          </svg>
+          Run
+        </button>
+      </td>
       <td className="px-4 py-3">
         <a
           href={detailsHref}
@@ -113,40 +139,6 @@ export function TestRow({ historySummary, historyLoaded, name, status, duration,
       </td>
       <td className="px-4 py-3 text-right tabular-nums text-slate-500 whitespace-nowrap">{durationLabel ?? '—'}</td>
       <td className="px-4 py-3 text-right tabular-nums text-slate-500">{result && (status === 'passed' || status === 'failed') ? totalTokens.toLocaleString() : '—'}</td>
-      <td className="px-4 py-3">
-        <div className="flex items-center justify-end gap-2 whitespace-nowrap">
-        <button
-          className={
-            `flex items-center gap-1 border rounded-md px-3 py-1 text-sm font-medium transition ` +
-            (status === 'running' || status === 'queued'
-              ? 'border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed opacity-70'
-              : 'border-gray-300 text-gray-700 hover:bg-gray-50')
-          }
-          aria-label={`Run ${name}`}
-          onClick={onRunTest}
-          disabled={status === 'running' || status === 'queued'}
-          title={status === 'running' || status === 'queued' ? 'Test is running or queued' : 'Run test'}
-        >
-          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
-            <path d="M8 5v14l11-7z"/>
-          </svg>
-          Run
-        </button>
-        <a
-          href={detailsHref}
-          onClick={(event: MouseEvent<HTMLAnchorElement>) => {
-            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-              return;
-            }
-            event.preventDefault();
-            onViewDetails();
-          }}
-          className="border border-gray-300 rounded-md px-4 py-1 text-sm font-medium text-gray-700 hover:bg-gray-50 transition"
-        >
-          View Details
-        </a>
-        </div>
-      </td>
     </tr>
   );
 }
