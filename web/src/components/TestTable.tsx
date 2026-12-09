@@ -5,6 +5,7 @@ import { useMemo } from 'react';
 import type { TestHistorySummary, TestResultModel, TestStatus, TestSummary } from '../api/types';
 import { useTestingViewState } from '../context/TestingViewStateContext';
 import { sortTests, type TestSortColumn } from '../utils/testTable';
+import { ActionTooltip } from './ActionTooltip';
 import { TestRow } from './TestRow';
 
 interface TestTableProps {
@@ -76,18 +77,19 @@ export function TestTable({ historySummary, tests, resultsMap, statusMap, onlyFa
               >
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => onRunModule(moduleName, moduleTests)}
-                      className={`text-blue-500 hover:text-blue-600 disabled:text-blue-300 disabled:hover:text-blue-300 ${moduleBusy ? 'cursor-not-allowed' : ''}`}
-                      title="Run file tests"
-                      disabled={moduleBusy || isClearing}
-                    >
-                      <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M8 5v14l11-7z" />
-                      </svg>
-                      <span className="sr-only">Run {moduleName}</span>
-                    </button>
+                    <ActionTooltip content={isClearing ? 'Clearing history…' : moduleBusy ? 'Tests in this group are running or queued' : onlyFailures ? 'Run the visible failing tests in this group' : 'Run all tests in this group'}>
+                      <button
+                        type="button"
+                        onClick={() => onRunModule(moduleName, moduleTests)}
+                        className={`text-blue-500 hover:text-blue-600 disabled:text-blue-300 disabled:hover:text-blue-300 ${moduleBusy ? 'cursor-not-allowed' : ''}`}
+                        disabled={moduleBusy || isClearing}
+                      >
+                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M8 5v14l11-7z" />
+                        </svg>
+                        <span className="sr-only">Run {moduleName}</span>
+                      </button>
+                    </ActionTooltip>
                     <h3 className="text-base font-semibold">{moduleName}</h3>
                   </div>
                   <div className="flex items-center gap-3">
@@ -113,16 +115,17 @@ export function TestTable({ historySummary, tests, resultsMap, statusMap, onlyFa
                       </svg>
                       {isCollapsed ? 'Expand' : 'Collapse'}
                     </button>
-                    <button
-                      type="button"
-                      aria-label={`Clear history for ${moduleName}`}
-                      title="Clear history for all tests in this group"
-                      onClick={() => onClearTests(allModuleTests.map(test => test.qualified_name))}
-                      disabled={isClearing || allModuleTests.some(test => activeTestNames.has(test.qualified_name)) || !allModuleTests.some(test => historySummary?.[test.qualified_name]?.run_count)}
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-blue-500"
-                    >
-                      <EraserIcon className="h-4 w-4" aria-hidden="true" />
-                    </button>
+                    <ActionTooltip content={isClearing ? 'Clearing history…' : allModuleTests.some(test => activeTestNames.has(test.qualified_name)) ? 'Wait for the active job to finish before clearing group history' : !allModuleTests.some(test => historySummary?.[test.qualified_name]?.run_count) ? 'No history to clear' : 'Clear all saved results for this group, including hidden tests'}>
+                      <button
+                        type="button"
+                        aria-label={`Clear history for ${moduleName}`}
+                        onClick={() => onClearTests(allModuleTests.map(test => test.qualified_name))}
+                        disabled={isClearing || allModuleTests.some(test => activeTestNames.has(test.qualified_name)) || !allModuleTests.some(test => historySummary?.[test.qualified_name]?.run_count)}
+                        className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-blue-500"
+                      >
+                        <EraserIcon className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </ActionTooltip>
                   </div>
                 </div>
                 <div

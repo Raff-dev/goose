@@ -1,6 +1,7 @@
 
 import { EraserIcon } from '@radix-ui/react-icons';
 import { MouseEvent } from 'react';
+import { ActionTooltip } from './ActionTooltip';
 
 import type { TestHistorySummary, TestResultModel } from '../api/types';
 
@@ -71,23 +72,24 @@ export function TestRow({ historySummary, historyLoaded, name, status, duration,
       }}
     >
       <td className="w-14 px-3 py-3" onClick={(event) => event.stopPropagation()}>
-        <button
-          type="button"
-          className={
-            `flex h-8 w-8 items-center justify-center rounded-md transition-colors focus-visible:outline-blue-500 disabled:opacity-50 ` +
-            (status === 'running' || status === 'queued'
-              ? 'text-blue-300 cursor-not-allowed'
-              : 'text-blue-500 hover:text-blue-600 hover:bg-blue-50')
-          }
-          aria-label={`Run ${name}`}
-          onClick={onRunTest}
-          disabled={isClearing || status === 'running' || status === 'queued'}
-          title={status === 'running' || status === 'queued' ? 'Test is running or queued' : 'Run test'}
-        >
-          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M8 5v14l11-7z"/>
-          </svg>
-        </button>
+        <ActionTooltip content={isClearing ? 'Clearing history…' : status === 'running' ? 'Test is running' : status === 'queued' ? 'Test is queued' : 'Run this test'}>
+          <button
+            type="button"
+            className={
+              `flex h-8 w-8 items-center justify-center rounded-md transition-colors focus-visible:outline-blue-500 disabled:opacity-50 ` +
+              (status === 'running' || status === 'queued'
+                ? 'text-blue-300 cursor-not-allowed'
+                : 'text-blue-500 hover:text-blue-600 hover:bg-blue-50')
+            }
+            aria-label={`Run ${name}`}
+            onClick={onRunTest}
+            disabled={isClearing || status === 'running' || status === 'queued'}
+          >
+            <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+          </button>
+        </ActionTooltip>
       </td>
       <td className="px-4 py-3">
         <a
@@ -144,16 +146,17 @@ export function TestRow({ historySummary, historyLoaded, name, status, duration,
       <td className="px-4 py-3 text-right tabular-nums text-slate-500 whitespace-nowrap">{durationLabel ?? '—'}</td>
       <td className="px-4 py-3 text-right tabular-nums text-slate-500">{result && (status === 'passed' || status === 'failed') ? totalTokens.toLocaleString() : '—'}</td>
       <td className="w-14 px-3 py-3" onClick={(event) => event.stopPropagation()}>
-        <button
-          type="button"
-          aria-label={`Clear history for ${name}`}
-          title="Clear test history"
-          onClick={onClearHistory}
-          disabled={isClearing || clearBlocked || !historySummary?.run_count}
-          className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-blue-500"
-        >
-          <EraserIcon className="h-4 w-4" aria-hidden="true" />
-        </button>
+        <ActionTooltip content={isClearing ? 'Clearing history…' : clearBlocked ? 'Wait for the active job to finish before clearing history' : !historySummary?.run_count ? 'No history to clear' : 'Clear all saved results for this test'}>
+          <button
+            type="button"
+            aria-label={`Clear history for ${name}`}
+            onClick={onClearHistory}
+            disabled={isClearing || clearBlocked || !historySummary?.run_count}
+            className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-blue-500"
+          >
+            <EraserIcon className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </ActionTooltip>
       </td>
     </tr>
   );
