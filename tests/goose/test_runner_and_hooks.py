@@ -96,7 +96,7 @@ def test_goose_case_initializes_validator_only_during_evaluation(monkeypatch):
 
     goose.case(query="hi", expectations=["Responded"], expected_tool_calls=None)
 
-    validator_cls.assert_called_once_with(chat_model=None)
+    validator_cls.assert_called_once_with(chat_model="gpt-4o-mini")
     validator_instance.evaluate.assert_called_once_with(agent_output=response, expectations=["Responded"])
 
 
@@ -193,3 +193,14 @@ def test_discovery_waits_until_test_execution_finishes(monkeypatch):
         running.result(timeout=5)
         assert pending.result(timeout=5) == []
         assert discovered.is_set()
+
+
+def test_validator_accepts_caller_supplied_chat_model():
+    from langchain_core.language_models.fake_chat_models import FakeListChatModel
+
+    from goose.testing.validator import AgentValidator
+
+    model = FakeListChatModel(responses=["ok"])
+    with mock.patch("goose.testing.validator.create_agent") as create:
+        AgentValidator(chat_model=model)
+        assert create.call_args.kwargs["model"] is model

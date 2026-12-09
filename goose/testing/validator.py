@@ -10,7 +10,6 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import HumanMessage
 from pydantic import BaseModel, Field
 
-from goose.core.models import resolve_model
 from goose.testing.models.messages import AgentResponse
 
 load_dotenv()
@@ -45,11 +44,11 @@ class ExpectationsEvaluationResponse(BaseModel):
 class AgentValidator:
     """Encapsulated agent validator for testing LLM behavior."""
 
-    def __init__(self, chat_model: BaseChatModel | str | None) -> None:
+    def __init__(self, chat_model: BaseChatModel | str) -> None:
         """Build the LangChain validator agent without tools."""
         current_date = datetime.now().strftime("%B %d, %Y")
         self._agent = create_agent(
-            model=resolve_model(chat_model),
+            model=chat_model,
             tools=[],  # No tools needed for validation
             response_format=ExpectationsEvaluationResponse,
             system_prompt=f"""You are an expert validator for LLM agent behavior testing.
