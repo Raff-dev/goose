@@ -182,14 +182,14 @@ export function TestDetail({ test, result, status: statusProp, clearBlocked, exp
   const status = displayedResult ? (displayedResult.passed ? 'passed' : 'failed') : statusProp ?? 'not-run';
   const statusMeta = STATUS_META[status];
   const detailRootRef = useRef<HTMLDivElement>(null);
-  const [tab, setTab] = useState('trace');
+  const [tab, setTab] = useState('expectations');
   const [copiedError, setCopiedError] = useState(false);
   useEffect(() => {
     detailRootRef.current?.closest('aside')?.scrollTo({ top: 0 });
   }, [tab, effectiveIndex]);
   const hasFailure = !!displayedResult && !displayedResult.passed;
   useEffect(() => {
-    if (!hasFailure && tab === 'error') setTab('trace');
+    if (!hasFailure && tab === 'error') setTab('expectations');
     setCopiedError(false);
   }, [displayedResult, hasFailure, tab]);
 
@@ -251,8 +251,8 @@ export function TestDetail({ test, result, status: statusProp, clearBlocked, exp
           </ActionTooltip>
         </div>
         <Tabs.List aria-label="Test detail sections" className="mt-2 flex gap-2">
-          <Tabs.Trigger value="trace" className={tabClass}>Trace</Tabs.Trigger>
           <Tabs.Trigger value="expectations" className={tabClass}>Expectations</Tabs.Trigger>
+          <Tabs.Trigger value="trace" className={tabClass}>Trace</Tabs.Trigger>
           <Tabs.Trigger value="error" disabled={!hasFailure} className={tabClass}>Error{hasFailure && <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-red-500" />}</Tabs.Trigger>
         </Tabs.List>
       </header>
