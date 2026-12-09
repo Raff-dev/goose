@@ -51,7 +51,7 @@ not counted until their results are saved.
 
 Click a column heading to sort tests within each group; click again to reverse
 the order. The arrow shows the current direction. Missing values appear last.
-The trash button on the right clears history for one test or the entire group,
+The eraser button on the right clears history for one test or the entire group,
 including tests hidden by the failure filter. History cannot be cleared for
 tests belonging to an active job. Click a row to inspect its details.
 

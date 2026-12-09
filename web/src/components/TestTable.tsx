@@ -1,5 +1,5 @@
 
-import { TrashIcon } from '@radix-ui/react-icons';
+import { EraserIcon } from '@radix-ui/react-icons';
 import { useMemo } from 'react';
 
 import type { TestHistorySummary, TestResultModel, TestStatus, TestSummary } from '../api/types';
@@ -121,7 +121,7 @@ export function TestTable({ historySummary, tests, resultsMap, statusMap, onlyFa
                       disabled={isClearing || allModuleTests.some(test => activeTestNames.has(test.qualified_name)) || !allModuleTests.some(test => historySummary?.[test.qualified_name]?.run_count)}
                       className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-blue-500"
                     >
-                      <TrashIcon className="h-4 w-4" aria-hidden="true" />
+                      <EraserIcon className="h-4 w-4" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
