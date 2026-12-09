@@ -90,6 +90,8 @@ export function ToolingView() {
     });
   };
 
+  const activeTool = tools.find(tool => tool.name === selectedTool)?.name ?? tools[0]?.name;
+
   const groupCount = new Set(tools.map(tool => tool.group?.trim() || 'Ungrouped')).size;
 
   return (
@@ -146,13 +148,13 @@ app = GooseApp(
           </pre>
         </div>
       ) : (
-        <div className={`mt-4 grid min-w-0 grid-cols-1 gap-3 lg:h-[calc(100dvh-15rem)] lg:min-h-[28rem] ${selectedTool ? 'lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]' : ''}`}>
+        <div className="mt-4 grid min-w-0 grid-cols-1 gap-3 lg:h-[calc(100dvh-15rem)] lg:min-h-[28rem] lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]">
           <section aria-label="Tool list" ref={listScrollRef} onScroll={handleListScroll} className="min-h-0 min-w-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
-            <ToolList tools={tools} selectedTool={selectedTool} onSelectTool={handleSelectTool} />
+            <ToolList tools={tools} selectedTool={activeTool ?? null} onSelectTool={handleSelectTool} />
           </section>
-          {selectedTool && (
+          {activeTool && (
             <aside aria-label="Tool details" ref={detailScrollRef} onScroll={handleDetailScroll} className="min-h-0 min-w-0 scroll-mt-20 rounded-lg border border-slate-200 bg-slate-100/50 p-3 lg:overflow-y-auto lg:overscroll-contain">
-              <ToolDetail toolName={selectedTool} onClose={() => setSelectedTool(null)} />
+              <ToolDetail key={activeTool} toolName={activeTool} />
             </aside>
           )}
         </div>

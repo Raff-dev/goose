@@ -1,5 +1,5 @@
 import { PlusIcon } from "@radix-ui/react-icons";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { chattingApi } from "../api/chatting";
 import type { AgentSummary, ConversationSummary } from "../api/types";
 import {
@@ -16,31 +16,41 @@ export function ChattingView() {
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const { selectedConversationId, setSelectedConversationId } = useChattingViewState();
   const [loading, setLoading] = useState(true);
+  const creatingRef = useRef(false);
+  const [creating, setCreating] = useState(false);
   const [selectedAgentId, setSelectedAgentId] = useState("");
   const { setError } = useGlobalError();
 
   // Fetch agents and conversations on mount
   useEffect(() => {
+    let cancelled = false;
     const fetchData = async () => {
       try {
         const [agentsData, conversationsData] = await Promise.all([
           chattingApi.listAgents(),
           chattingApi.listConversations(),
         ]);
+        if (cancelled) return;
         setAgents(agentsData);
         setConversations(conversationsData);
+        if (!conversationsData.some(conversation => conversation.id === selectedConversationId)) {
+          const emptyConversation = conversationsData.find(conversation =>
+            conversation.message_count === 0 && conversation.agent_id === agentsData[0]?.id);
+          setSelectedConversationId(emptyConversation?.id ?? null);
+        }
         // Set default agent selection
         if (agentsData.length > 0) {
           setSelectedAgentId(agentsData[0].id);
         }
         setError(null);
       } catch (err) {
-        setError(getErrorMessage(err));
+        if (!cancelled) setError(getErrorMessage(err));
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
     };
     void fetchData();
+    return () => { cancelled = true; };
   }, [setError]);
 
   const handleDeleteConversation = useCallback(
@@ -64,19 +74,32 @@ export function ChattingView() {
       return;
     }
 
-    // Create conversation immediately
+    if (creatingRef.current) return;
+    creatingRef.current = true;
+    setCreating(true);
     try {
       const conversation = await chattingApi.createConversation({
         agent_id: selectedAgentId,
       });
-      // Add to list and select it
-      const conversationsData = await chattingApi.listConversations();
-      setConversations(conversationsData);
       setSelectedConversationId(conversation.id);
+      setConversations(previous => [{
+        id: conversation.id, agent_id: conversation.agent_id, agent_name: conversation.agent_name,
+        title: conversation.title, message_count: 0,
+        created_at: conversation.created_at, updated_at: conversation.created_at,
+      }, ...previous]);
     } catch (err) {
       setError(getErrorMessage(err));
+    } finally {
+      creatingRef.current = false;
+      setCreating(false);
     }
-  }, [agents.length, selectedAgentId, setError]);
+  }, [agents.length, selectedAgentId, setError, setSelectedConversationId]);
+
+  useEffect(() => {
+    if (!loading && selectedAgentId && !selectedConversationId) {
+      void handleOpenNewChat();
+    }
+  }, [loading, selectedAgentId, selectedConversationId, handleOpenNewChat]);
 
   const handleSelectConversation = useCallback((id: string | null) => {
     setSelectedConversationId(id);
@@ -134,7 +157,7 @@ app = GooseApp(agents=[MyAgent()])`}
       <section aria-label="Chat toolbar" className="rounded-lg border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center gap-3 px-4 py-3">
           <h1 className="mr-2 text-lg font-semibold text-slate-900">Chat</h1>
-          <button type="button" onClick={handleOpenNewChat} className="inline-flex h-9 items-center gap-2 rounded-md bg-blue-500 px-3 text-sm font-medium text-white hover:bg-blue-600 focus-visible:outline-blue-500">
+          <button type="button" onClick={handleOpenNewChat} disabled={creating} className="inline-flex h-9 items-center gap-2 rounded-md bg-blue-500 px-3 text-sm font-medium text-white hover:bg-blue-600 focus-visible:outline-blue-500">
             <PlusIcon /> New chat
           </button>
           <div className="ml-auto min-w-0 max-w-full">
@@ -163,7 +186,7 @@ app = GooseApp(agents=[MyAgent()])`}
             />
           ) : (
             <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-slate-500">
-              Select a conversation or click "New chat" to start chatting.
+              {creating ? "Opening new conversation…" : "Unable to open a conversation. Click New chat to retry."}
             </div>
           )}
         </section>

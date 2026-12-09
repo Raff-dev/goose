@@ -7,6 +7,8 @@ import type {
     CreateConversationRequest,
 } from "./types";
 
+type CreateConversationResponse = Pick<Conversation, "id" | "agent_id" | "agent_name" | "title" | "created_at">;
+
 export const API_BASE_URL =
   (import.meta.env.VITE_GOOSE_API_URL as string | undefined)?.replace(/\/+$/, "") ||
   "http://localhost:8730";
@@ -32,8 +34,8 @@ export const chattingApi = {
     return response.data;
   },
 
-  async createConversation(request: CreateConversationRequest): Promise<Conversation> {
-    const response = await http.post<Conversation>("/chatting/conversations", request);
+  async createConversation(request: CreateConversationRequest): Promise<CreateConversationResponse> {
+    const response = await http.post<CreateConversationResponse>("/chatting/conversations", request);
     return response.data;
   },
 
