@@ -263,7 +263,7 @@ export function TestDetail({ test, result, status: statusProp, clearBlocked, exp
             {isPending ? 'Waiting for this execution to finish…' : 'No executions yet. Run this test to see its trace.'}
           </div>
         ) : <>
-          {isPending && <p className="px-3 text-xs text-blue-600" role="status">A new execution is {statusProp}. Showing a saved execution.</p>}
+          {isPending && <p className="rounded-md bg-yellow-50 px-3 py-2 text-xs text-yellow-700" role="status">A new execution is {statusProp}. Showing a saved execution.</p>}
           {Array.isArray(messages) && messages.length > 0 ? <MessageCards messages={messages} /> : <CodeBlock value={displayedResult.response ?? 'No response captured.'} className="text-sm whitespace-pre-wrap" />}
         </>}
       </Tabs.Content>
