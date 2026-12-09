@@ -1,3 +1,4 @@
+import { PlusIcon } from "@radix-ui/react-icons";
 import { useCallback, useEffect, useState } from "react";
 import { chattingApi } from "../api/chatting";
 import type { AgentSummary, ConversationSummary } from "../api/types";
@@ -129,41 +130,44 @@ app = GooseApp(agents=[MyAgent()])`}
   }
 
   return (
-    <div className="h-[calc(100vh-140px)]">
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 h-full">
-        {/* Left sidebar: Agent selector + Conversation List - fixed */}
-        <div className="lg:col-span-1 space-y-4 overflow-y-auto">
-          <AgentSelector
-            agents={agents}
-            selectedAgentId={selectedAgentId}
-            onAgentChange={setSelectedAgentId}
-          />
-          <ConversationList
-            conversations={conversations}
-            selectedId={selectedConversationId}
-            onSelect={handleSelectConversation}
-            onDelete={handleDeleteConversation}
-            onCreateNew={handleOpenNewChat}
-          />
+    <>
+      <section aria-label="Chat toolbar" className="rounded-lg border border-slate-200 bg-white">
+        <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+          <h1 className="mr-2 text-lg font-semibold text-slate-900">Chat</h1>
+          <button type="button" onClick={handleOpenNewChat} className="inline-flex h-9 items-center gap-2 rounded-md bg-blue-500 px-3 text-sm font-medium text-white hover:bg-blue-600 focus-visible:outline-blue-500">
+            <PlusIcon /> New chat
+          </button>
+          <div className="ml-auto min-w-0 max-w-full">
+            <AgentSelector agents={agents} selectedAgentId={selectedAgentId} onAgentChange={setSelectedAgentId} />
+          </div>
         </div>
-
-        {/* Chat Panel - messages scroll, input fixed */}
-        <div className="lg:col-span-3 flex flex-col min-h-0 h-full">
+        <dl className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-slate-100 px-4 py-2 text-xs">
+          <div className="flex items-center gap-2"><dt className="text-slate-500">Conversations</dt><dd className="font-semibold tabular-nums text-slate-900">{conversations.length}</dd></div>
+          <div className="flex items-center gap-2"><dt className="text-slate-500">Agents</dt><dd className="font-semibold tabular-nums text-slate-900">{agents.length}</dd></div>
+        </dl>
+      </section>
+      <div className="mt-4 grid min-w-0 grid-cols-1 gap-3 lg:h-[calc(100dvh-15rem)] lg:min-h-[28rem] lg:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)]">
+        <ConversationList
+          conversations={conversations}
+          selectedId={selectedConversationId}
+          onSelect={handleSelectConversation}
+          onDelete={handleDeleteConversation}
+        />
+        <section aria-label="Chat conversation" className="flex min-h-[28rem] min-w-0 flex-col overflow-hidden rounded-lg border border-slate-200 bg-slate-100/50 lg:min-h-0">
           {selectedConversationId ? (
             <ChatPanel
               conversationId={selectedConversationId}
+              title={conversations.find(conversation => conversation.id === selectedConversationId)?.title}
               onError={handlePanelError}
               onConversationUpdate={handleConversationUpdate}
             />
           ) : (
-            <div className="flex items-center justify-center h-full">
-              <div className="text-center text-gray-500">
-                <p>Select a conversation or click "New" to start chatting.</p>
-              </div>
+            <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-slate-500">
+              Select a conversation or click "New chat" to start chatting.
             </div>
           )}
-        </div>
+        </section>
       </div>
-    </div>
+    </>
   );
 }

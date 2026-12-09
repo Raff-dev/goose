@@ -14,7 +14,7 @@ from goose.chatting.agent_protocol import GooseAgentEvent, supports_goose_chat_p
 from goose.chatting.api.schema import Conversation
 from goose.chatting.store import get_store
 from goose.core.config import GooseConfig
-from goose.core.reload import reload_source_modules
+from goose.core.reload import reload_source_modules, runtime_lock
 from goose.testing.models.messages import Message, ToolCall
 
 logger = logging.getLogger(__name__)
@@ -177,11 +177,16 @@ async def stream_agent_response(
         await send_event(websocket, "error", {"message": f"Agent not found: {conversation.agent_id}"})
         return
 
-    # Hot-reload source modules before each message
+    # Never wait for a worker's runtime lock on the ASGI event loop.
+    if not runtime_lock.acquire(blocking=False):  # pylint: disable=consider-using-with
+        await send_event(websocket, "error", {"message": "A test is running. Try again when it finishes."})
+        return
     try:
         reload_source_modules()
     except Exception as exc:
         logger.warning("Hot-reload failed: %s", exc)
+    finally:
+        runtime_lock.release()
 
     # Re-fetch agent config after reload (function reference may have changed)
     agent_config = goose_app.get_agent_config(conversation.agent_id)

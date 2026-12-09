@@ -10,7 +10,6 @@ import { TestingView } from './views/TestingView';
 import { ToolingView } from './views/ToolingView';
 
 function AppContent() {
-  const isTesting = useLocation().pathname.startsWith('/testing');
   const { error, errorKey } = useGlobalError();
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
@@ -21,10 +20,10 @@ function AppContent() {
     }`;
 
   return (
-    <div className={`min-h-screen bg-gray-50 ${isTesting ? 'overflow-x-clip' : ''}`}>
+    <div className="min-h-screen overflow-x-clip bg-gray-50">
       {/* Tab Navigation */}
       <nav className="bg-white border-b border-gray-200 sticky top-0 z-10">
-        <div className={`${isTesting ? 'max-w-[1920px]' : 'max-w-7xl'} mx-auto px-4 lg:px-6`}>
+        <div className="mx-auto max-w-[1920px] px-4 lg:px-6">
           <div className="flex space-x-8">
             <NavLink to="/testing" className={linkClass}>
               Testing
@@ -40,7 +39,7 @@ function AppContent() {
       </nav>
 
       {/* Tab Content */}
-      <main className={`${isTesting ? 'max-w-[1920px]' : 'max-w-7xl'} mx-auto py-6 px-4 lg:px-6`}>
+      <main className="mx-auto max-w-[1920px] px-4 py-6 lg:px-6">
         <GlobalError error={error} errorKey={errorKey} />
         <Routes>
           <Route path="/tests/*" element={<LegacyTestsRedirect />} />

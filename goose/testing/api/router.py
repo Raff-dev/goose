@@ -65,9 +65,22 @@ def get_tests() -> list[TestSummary]:
 def create_run(payload: RunRequest | None = None) -> JobResource:
     """Queue known tests immediately, including while another test is running."""
     request = payload or RunRequest()
-    catalogue = _get_test_catalogue()
-    targets = list(catalogue)
+    if request.tests and runtime_lock.acquire(blocking=False):  # pylint: disable=consider-using-with
+        try:
+            # Resolve only the requested modules; unrelated broken tests must not prevent a run.
+            targets_by_name = {
+                test.qualified_name: test for name in request.tests for test in load_from_qualified_name(name)
+            }
+            targets = list(targets_by_name.values())
+        finally:
+            runtime_lock.release()
+        return JobResource.from_job(job_queue.enqueue(targets))
+
     if request.tests:
+        # Discovery mutates shared fixtures, so use the last complete snapshot while busy.
+        if _TEST_CATALOGUE is None:
+            raise HTTPException(status_code=409, detail="Tests are loading. Please retry shortly.")
+        catalogue = _TEST_CATALOGUE
         targets = []
         seen: set[str] = set()
         for name in request.tests:
@@ -80,6 +93,8 @@ def create_run(payload: RunRequest | None = None) -> JobResource:
                 if test.qualified_name not in seen:
                     targets.append(test)
                     seen.add(test.qualified_name)
+    else:
+        targets = list(_get_test_catalogue())
     return JobResource.from_job(job_queue.enqueue(targets))
 
 
