@@ -62,6 +62,19 @@ table columns. Sorting, filtering, and collapsed groups stay in place while
 switching tests. Test URLs open the same split view directly. On narrow screens,
 details appear below the list and selecting a test scrolls to the panel.
 
+Drag the separator to resize the panels; the width is remembered in this browser.
+The focused separator accepts arrow keys, Home, and End. Double-click it to reset
+the split. Expand details to use the full workspace, then restore the split to
+return to the list.
+
+The detail header shows the selected execution's status, duration, and tokens,
+with previous/next execution controls. Trace shows the conversation and tool
+outputs, Expectations shows assertions and tool checks, and Error shows captured
+failure details. Running a new execution remains available while reviewing saved
+results. The top toolbar groups Run all with the page title, places the failure
+filter and maintenance actions on the right, and shows separate running and queued
+counts below.
+
 When a case fails, open the detail view:
 
 ![Testing trace detail](../images/dashboard_testing_detail.png)

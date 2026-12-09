@@ -4,6 +4,7 @@ import type { TestResultModel, TestStatus, TestSummary } from '../api/types';
 import { RunControls } from '../components/RunControls';
 import { Summary } from '../components/Summary';
 import { TestDetail } from '../components/TestDetail';
+import { TestSplitPane } from '../components/TestSplitPane';
 import { TestTable } from '../components/TestTable';
 import { useGlobalError } from '../context/GlobalErrorContext';
 import { useClearHistory, useClearTestHistory, useCreateRun, useHistory, useHistorySummary, useRun, useRuns, useTests } from '../hooks';
@@ -12,6 +13,7 @@ import { getErrorMessage } from '../utils/errors';
 export function TestingView() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [detailsExpanded, setDetailsExpanded] = useState(false);
   const detailPanelRef = useRef<HTMLElement>(null);
   const {
     data: tests = [],
@@ -89,6 +91,7 @@ export function TestingView() {
   };
 
   const handleBack = () => {
+    setDetailsExpanded(false);
     navigate('/testing');
   };
 
@@ -173,7 +176,7 @@ export function TestingView() {
 
   return (
     <>
-      <Summary compact tests={tests} resultsMap={resultsMap} statusMap={statusMap} />
+      <section aria-label="Testing toolbar" className="rounded-lg border border-slate-200 bg-white">
       <RunControls
         tests={tests}
         onlyFailures={onlyFailures}
@@ -185,7 +188,9 @@ export function TestingView() {
         onClearHistory={handleClearHistory}
         isClearingHistory={clearHistoryMutation.isPending || isClearingTests}
       />
-      <div className={`mt-4 grid min-w-0 gap-5 lg:h-[calc(100dvh-17rem)] lg:min-h-[28rem] ${selectedTest ? 'lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]' : 'grid-cols-1'}`}>
+      <Summary tests={tests} resultsMap={resultsMap} statusMap={statusMap} />
+      </section>
+      <TestSplitPane expanded={detailsExpanded} list={
         <section aria-label="Test list" className="min-w-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
           <TestTable
             selectedTest={selectedTest}
@@ -203,7 +208,7 @@ export function TestingView() {
             onRunModule={handleRunModule}
           />
         </section>
-        {selectedTest && (
+      } detail={selectedTest ? (
           <aside ref={detailPanelRef} aria-label="Test details" className="min-w-0 scroll-mt-20 rounded-lg border border-slate-200 bg-slate-100/50 p-3 lg:overflow-y-auto lg:overscroll-contain">
             {selectedTestData ? (
               <TestDetail
@@ -211,6 +216,9 @@ export function TestingView() {
                 test={selectedTestData}
                 result={selectedResult}
                 status={selectedStatus}
+                expanded={detailsExpanded}
+                onToggleExpanded={() => setDetailsExpanded(value => !value)}
+                clearBlocked={activeTestNames.has(selectedTest)}
                 onBack={handleBack}
                 onRunTest={handleRunTest}
               />
@@ -221,8 +229,8 @@ export function TestingView() {
               </div>
             )}
           </aside>
-        )}
-      </div>
+        ) : null}
+      />
     </>
   );
 }
