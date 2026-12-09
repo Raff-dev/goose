@@ -277,7 +277,7 @@ export function TestDetail({ test, result, status: statusProp, clearBlocked, exp
             <ul className="space-y-2">{displayedResult.expectations.map((expectation, index) => {
               const unmet = displayedResult.expectations_unmet.includes(expectation);
               const reason = displayedResult.failure_reasons[expectation];
-              return <li key={index} className={`rounded-md border p-3 ${unmet ? 'border-red-100 bg-red-50 text-red-800' : 'border-slate-100 text-slate-700'}`}>
+              return <li key={index} className={`rounded-md border p-3 ${unmet ? 'border-red-100 bg-red-50 text-red-800' : displayedResult.error_type === 'tool_call' ? 'border-slate-100 bg-slate-50 text-slate-500' : 'border-green-100 bg-green-50 text-green-800'}`}>
                 <span className="mr-2 text-xs font-semibold">{unmet ? 'Failed' : displayedResult.error_type === 'tool_call' ? 'Not evaluated' : 'Passed'}</span>{expectation}
                 {reason && <p className="mt-1 text-xs">{reason}</p>}
               </li>;
