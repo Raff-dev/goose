@@ -102,7 +102,7 @@ export function TestTable({ historySummary, tests, resultsMap, statusMap, onlyFa
                     <caption className="sr-only">Tests in {moduleName}</caption>
                     <thead>
                       <tr className="border-b border-slate-200 bg-slate-50/50 text-left text-xs text-slate-500">
-                        <th scope="col" className="w-24 px-4 py-2.5 font-medium"><span className="sr-only">Run test</span></th>
+                        <th scope="col" className="w-14 px-3 py-2.5 font-medium"><span className="sr-only">Run test</span></th>
                         <th scope="col" className="px-4 py-2.5 font-medium">Test name</th>
                         <th scope="col" className="px-4 py-2.5 font-medium">Status</th>
                         <th scope="col" className="px-4 py-2.5 text-right font-medium" title="Completed results retained in history">Runs</th>

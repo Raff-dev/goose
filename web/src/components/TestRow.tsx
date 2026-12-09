@@ -66,23 +66,23 @@ export function TestRow({ historySummary, historyLoaded, name, status, duration,
         onViewDetails();
       }}
     >
-      <td className="w-24 px-4 py-3" onClick={(event) => event.stopPropagation()}>
+      <td className="w-14 px-3 py-3" onClick={(event) => event.stopPropagation()}>
         <button
+          type="button"
           className={
-            `flex items-center gap-1 border rounded-md px-3 py-1 text-sm font-medium transition ` +
+            `flex h-8 w-8 items-center justify-center rounded-md transition-colors focus-visible:outline-blue-500 ` +
             (status === 'running' || status === 'queued'
-              ? 'border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed opacity-70'
-              : 'border-gray-300 text-gray-700 hover:bg-gray-50')
+              ? 'text-blue-300 cursor-not-allowed'
+              : 'text-blue-500 hover:text-blue-600 hover:bg-blue-50')
           }
           aria-label={`Run ${name}`}
           onClick={onRunTest}
           disabled={status === 'running' || status === 'queued'}
           title={status === 'running' || status === 'queued' ? 'Test is running or queued' : 'Run test'}
         >
-          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+          <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M8 5v14l11-7z"/>
           </svg>
-          Run
         </button>
       </td>
       <td className="px-4 py-3">
