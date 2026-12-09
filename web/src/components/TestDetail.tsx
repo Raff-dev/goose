@@ -269,8 +269,8 @@ export function TestDetail({ test, result, status: statusProp, clearBlocked, exp
       </Tabs.Content>
 
       <Tabs.Content value="expectations" className="space-y-5 rounded-b-lg bg-white p-4 text-sm focus-visible:outline-blue-500">
-        {test.docstring && <p className="text-slate-500">{test.docstring}</p>}
         {displayedResult?.query && <section><h3 className="mb-2 font-semibold text-slate-700">Prompt</h3><CodeBlock value={displayedResult.query} /></section>}
+        {test.docstring && <section><h3 className="mb-2 font-semibold text-slate-700">Description</h3><p className="text-slate-500">{test.docstring}</p></section>}
         <section>
           <h3 className="mb-2 font-semibold text-slate-700">Expectations</h3>
           {!displayedResult?.expectations.length ? <p className="text-slate-500">{displayedResult ? 'No expectations recorded.' : 'Run this test to capture its expectations.'}</p> : (
