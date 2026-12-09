@@ -27,9 +27,13 @@
 
 ## What it looks like
 
-![Goose dashboard overview](images/dashboard_view.png)
+![Goose dashboard overview](images/dashboard_view.jpg)
 
-![Goose testing detail](images/dashboard_testing_detail.png)
+![Goose testing detail](images/dashboard_testing_detail.jpg)
+
+![Goose tools and invocation results](images/dashboard_tooling.jpg)
+
+![Goose agent chat with tool calls](images/dashboard_chat.jpg)
 
 ## Why Goose?
 
