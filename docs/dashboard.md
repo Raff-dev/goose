@@ -49,6 +49,12 @@ Run statistics use the results retained in history, persist across restarts, and
 refresh when a run finishes or history is deleted. Queued and running tests are
 not counted until their results are saved.
 
+Click a column heading to sort tests within each group; click again to reverse
+the order. The arrow shows the current direction. Missing values appear last.
+The trash button on the right clears history for one test or the entire group,
+including tests hidden by the failure filter. History cannot be cleared for
+tests belonging to an active job. Click a row to inspect its details.
+
 When a case fails, open the detail view:
 
 ![Testing trace detail](../images/dashboard_testing_detail.png)

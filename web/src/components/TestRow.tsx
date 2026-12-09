@@ -1,4 +1,5 @@
 
+import { TrashIcon } from '@radix-ui/react-icons';
 import { MouseEvent } from 'react';
 
 import type { TestHistorySummary, TestResultModel } from '../api/types';
@@ -25,10 +26,13 @@ interface TestRowProps {
   result?: TestResultModel | undefined;
   onViewDetails: () => void;
   onRunTest: () => void;
+  onClearHistory: () => void;
+  isClearing: boolean;
+  clearBlocked: boolean;
   detailsHref: string;
 }
 
-export function TestRow({ historySummary, historyLoaded, name, status, duration, result, onViewDetails, onRunTest, detailsHref }: TestRowProps) {
+export function TestRow({ historySummary, historyLoaded, name, status, duration, result, onViewDetails, onRunTest, onClearHistory, isClearing, clearBlocked, detailsHref }: TestRowProps) {
   const failureType = result?.error_type ?? null;
   const totalTokens = result?.total_tokens ?? 0;
   const extraToolCalls = getExtraToolCalls(result);
@@ -70,14 +74,14 @@ export function TestRow({ historySummary, historyLoaded, name, status, duration,
         <button
           type="button"
           className={
-            `flex h-8 w-8 items-center justify-center rounded-md transition-colors focus-visible:outline-blue-500 ` +
+            `flex h-8 w-8 items-center justify-center rounded-md transition-colors focus-visible:outline-blue-500 disabled:opacity-50 ` +
             (status === 'running' || status === 'queued'
               ? 'text-blue-300 cursor-not-allowed'
               : 'text-blue-500 hover:text-blue-600 hover:bg-blue-50')
           }
           aria-label={`Run ${name}`}
           onClick={onRunTest}
-          disabled={status === 'running' || status === 'queued'}
+          disabled={isClearing || status === 'running' || status === 'queued'}
           title={status === 'running' || status === 'queued' ? 'Test is running or queued' : 'Run test'}
         >
           <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -139,6 +143,18 @@ export function TestRow({ historySummary, historyLoaded, name, status, duration,
       </td>
       <td className="px-4 py-3 text-right tabular-nums text-slate-500 whitespace-nowrap">{durationLabel ?? '—'}</td>
       <td className="px-4 py-3 text-right tabular-nums text-slate-500">{result && (status === 'passed' || status === 'failed') ? totalTokens.toLocaleString() : '—'}</td>
+      <td className="w-14 px-3 py-3" onClick={(event) => event.stopPropagation()}>
+        <button
+          type="button"
+          aria-label={`Clear history for ${name}`}
+          title="Clear test history"
+          onClick={onClearHistory}
+          disabled={isClearing || clearBlocked || !historySummary?.run_count}
+          className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-blue-500"
+        >
+          <TrashIcon className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </td>
     </tr>
   );
 }

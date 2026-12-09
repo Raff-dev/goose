@@ -7,7 +7,7 @@ import { TestDetail } from '../components/TestDetail';
 import { TestTable } from '../components/TestTable';
 import { useGlobalError } from '../context/GlobalErrorContext';
 import { useTestingViewState } from '../context/TestingViewStateContext';
-import { useClearHistory, useCreateRun, useHistory, useHistorySummary, useRun, useRuns, useTests } from '../hooks';
+import { useClearHistory, useClearTestHistory, useCreateRun, useHistory, useHistorySummary, useRun, useRuns, useTests } from '../hooks';
 import { getErrorMessage } from '../utils/errors';
 
 export function TestingView() {
@@ -26,6 +26,9 @@ export function TestingView() {
   const { data: historySummary, error: historySummaryError } = useHistorySummary();
   const createRunMutation = useCreateRun();
   const clearHistoryMutation = useClearHistory();
+  const clearTestHistoryMutation = useClearTestHistory();
+  const [isClearingTests, setIsClearingTests] = useState(false);
+  const [clearError, setClearError] = useState<unknown>(null);
 
   // Parse view state from URL
   const { view, selectedTest } = useMemo(() => {
@@ -63,80 +66,30 @@ export function TestingView() {
 
   const { data: currentJob } = useRun(currentJobId || '', !!currentJobId);
 
-  // Find the most recent active job
-  const activeJob = useMemo(() => {
-    return runs.find(job => job.status === 'running' || job.status === 'queued');
-  }, [runs]);
+  const activeRuns = useMemo(() => runs.filter(job => job.status === 'running' || job.status === 'queued'), [runs]);
+  const activeTestNames = useMemo(() => new Set(activeRuns.flatMap(job => job.tests)), [activeRuns]);
 
-  // Set of test names currently being run in the active job
-  const activeJobTests = useMemo(() => {
-    return new Set(activeJob?.tests ?? []);
-  }, [activeJob]);
-
-  // Aggregate results for display
+  // Persisted history owns completed results, so deleted results cannot return
+  // from older jobs. Active jobs also provide live results until they finish.
   const resultsMap = useMemo(() => {
-    const map = new Map<string, TestResultModel>();
-
-    // First, seed with persisted history (lowest priority)
-    for (const [name, result] of Object.entries(history)) {
-      map.set(name, result);
+    const map = new Map<string, TestResultModel>(Object.entries(history));
+    for (const run of [...activeRuns].reverse()) {
+      for (const result of run.results) map.set(result.qualified_name, result);
     }
-
-    // Then, add results from historical runs (overrides history)
-    const sortedRuns = [...runs].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-    for (const run of sortedRuns) {
-      for (const result of run.results) {
-        if (!activeJobTests.has(result.qualified_name)) {
-          map.set(result.qualified_name, result);
-        }
-      }
-    }
-
-    // Finally, add results from the active job (highest priority for tests being run)
-    if (activeJob) {
-      for (const result of activeJob.results) {
-        map.set(result.qualified_name, result);
-      }
-    }
-
     return map;
-  }, [runs, activeJob, activeJobTests, history]);
+  }, [history, activeRuns]);
 
-  // Compute status for each test
   const statusMap = useMemo(() => {
     const map = new Map<string, TestStatus | 'not-run'>();
-
-    const allTestNames = new Set<string>();
-    for (const run of runs) {
-      for (const testName of run.tests) {
-        allTestNames.add(testName);
+    for (const [name, result] of resultsMap) map.set(name, result.passed ? 'passed' : 'failed');
+    // Running takes priority if a test also appears in a queued job.
+    for (const run of activeRuns) {
+      for (const [name, status] of Object.entries(run.test_statuses)) {
+        if (status === 'running' || (status === 'queued' && map.get(name) !== 'running')) map.set(name, status);
       }
     }
-
-    for (const run of runs) {
-      if (run.test_statuses) {
-        for (const [testName, status] of Object.entries(run.test_statuses)) {
-          if (!map.has(testName)) {
-            map.set(testName, status);
-          }
-        }
-      }
-    }
-
-    for (const [name, result] of resultsMap) {
-      if (!map.has(name)) {
-        map.set(name, result.passed ? 'passed' : 'failed');
-      }
-    }
-
-    for (const testName of allTestNames) {
-      if (!map.has(testName)) {
-        map.set(testName, 'not-run');
-      }
-    }
-
     return map;
-  }, [runs, resultsMap]);
+  }, [activeRuns, resultsMap]);
 
   useEffect(() => {
     if (currentJob && (currentJob.status === 'succeeded' || currentJob.status === 'failed')) {
@@ -183,8 +136,22 @@ export function TestingView() {
     }
   };
 
+  const handleClearTests = async (names: string[]) => {
+    if (isClearingTests || names.some(name => activeTestNames.has(name))) return;
+    setIsClearingTests(true);
+    setClearError(null);
+    try {
+      // Each successful deletion updates its cache even if another request fails.
+      const outcomes = await Promise.allSettled(names.map(name => clearTestHistoryMutation.mutateAsync(name)));
+      const failure = outcomes.find(outcome => outcome.status === 'rejected');
+      if (failure?.status === 'rejected') setClearError(failure.reason);
+    } finally {
+      setIsClearingTests(false);
+    }
+  };
+
   const latestRun = runs[0];
-  const currentError = getErrorMessage(testsError) || getErrorMessage(historySummaryError) || getErrorMessage(createRunMutation.error) || latestRun?.error || null;
+  const currentError = getErrorMessage(clearError) || getErrorMessage(clearHistoryMutation.error) || getErrorMessage(testsError) || getErrorMessage(historySummaryError) || getErrorMessage(createRunMutation.error) || latestRun?.error || null;
 
   useEffect(() => {
     setError(currentError);
@@ -232,10 +199,13 @@ export function TestingView() {
             onReloadTests={handleReloadTests}
             isReloadingTests={testsFetching}
             onClearHistory={handleClearHistory}
-            isClearingHistory={clearHistoryMutation.isPending}
+            isClearingHistory={clearHistoryMutation.isPending || isClearingTests}
           />
           <TestTable
             historySummary={historySummary}
+            onClearTests={handleClearTests}
+            isClearing={isClearingTests || clearHistoryMutation.isPending}
+            activeTestNames={activeTestNames}
             tests={tests}
             resultsMap={resultsMap}
             statusMap={statusMap}

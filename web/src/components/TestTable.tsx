@@ -1,8 +1,10 @@
 
+import { TrashIcon } from '@radix-ui/react-icons';
 import { useMemo } from 'react';
 
 import type { TestHistorySummary, TestResultModel, TestStatus, TestSummary } from '../api/types';
 import { useTestingViewState } from '../context/TestingViewStateContext';
+import { sortTests, type TestSortColumn } from '../utils/testTable';
 import { TestRow } from './TestRow';
 
 interface TestTableProps {
@@ -11,13 +13,16 @@ interface TestTableProps {
   resultsMap: Map<string, TestResultModel>;
   statusMap: Map<string, TestStatus | 'not-run'>;
   onlyFailures: boolean;
+  isClearing: boolean;
+  activeTestNames: Set<string>;
+  onClearTests: (names: string[]) => void;
   onViewDetails: (testName: string) => void;
   onRunTest: (testName: string) => void;
   onRunModule: (moduleName: string, moduleTests: TestSummary[]) => void;
 }
 
-export function TestTable({ historySummary, tests, resultsMap, statusMap, onlyFailures, onViewDetails, onRunTest, onRunModule }: TestTableProps) {
-  const { collapsedModules, toggleModule } = useTestingViewState();
+export function TestTable({ historySummary, tests, resultsMap, statusMap, onlyFailures, activeTestNames, isClearing, onClearTests, onViewDetails, onRunTest, onRunModule }: TestTableProps) {
+  const { collapsedModules, toggleModule, tableSort, setTableSort } = useTestingViewState();
 
   const filtered = useMemo(() => {
     return tests.filter(test => {
@@ -38,6 +43,19 @@ export function TestTable({ historySummary, tests, resultsMap, statusMap, onlyFa
     }, new Map<string, TestSummary[]>());
   }, [filtered]);
 
+  const columns: { key: TestSortColumn; label: string; numeric?: boolean }[] = [
+    { key: 'name', label: 'Test name' }, { key: 'status', label: 'Status' },
+    { key: 'runs', label: 'Runs', numeric: true }, { key: 'passRate', label: 'Pass rate', numeric: true },
+    { key: 'lastCompleted', label: 'Last completed' },
+    { key: 'duration', label: 'Duration', numeric: true }, { key: 'tokens', label: 'Tokens', numeric: true },
+  ];
+  const toggleSort = (column: TestSortColumn) => setTableSort({
+    column,
+    direction: tableSort?.column === column
+      ? tableSort.direction === 'asc' ? 'desc' : 'asc'
+      : column === 'name' || column === 'status' ? 'asc' : 'desc',
+  });
+
   return (
     <section className="mt-8">
       {filtered.length === 0 ? (
@@ -46,7 +64,8 @@ export function TestTable({ historySummary, tests, resultsMap, statusMap, onlyFa
         <div className="space-y-8">
           {[...groupedByModule.entries()].map(([moduleName, moduleTests], index) => {
             const isCollapsed = collapsedModules[moduleName] ?? false;
-            const moduleBusy = moduleTests.some(test => {
+            const allModuleTests = tests.filter(test => test.module === moduleName);
+            const moduleBusy = allModuleTests.some(test => {
               const status = statusMap.get(test.qualified_name);
               return status === 'running' || status === 'queued';
             });
@@ -62,7 +81,7 @@ export function TestTable({ historySummary, tests, resultsMap, statusMap, onlyFa
                       onClick={() => onRunModule(moduleName, moduleTests)}
                       className={`text-blue-500 hover:text-blue-600 disabled:text-blue-300 disabled:hover:text-blue-300 ${moduleBusy ? 'cursor-not-allowed' : ''}`}
                       title="Run file tests"
-                      disabled={moduleBusy}
+                      disabled={moduleBusy || isClearing}
                     >
                       <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                         <path d="M8 5v14l11-7z" />
@@ -71,28 +90,40 @@ export function TestTable({ historySummary, tests, resultsMap, statusMap, onlyFa
                     </button>
                     <h3 className="text-base font-semibold">{moduleName}</h3>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => toggleModule(moduleName)}
-                    className="flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700"
-                    aria-expanded={!isCollapsed}
-                    aria-label={`${isCollapsed ? 'Expand' : 'Collapse'} ${moduleName}`}
-                  >
-                    <svg
-                      className="w-3.5 h-3.5 text-slate-500"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                      viewBox="0 0 24 24"
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => toggleModule(moduleName)}
+                      className="flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700"
+                      aria-expanded={!isCollapsed}
+                      aria-label={`${isCollapsed ? 'Expand' : 'Collapse'} ${moduleName}`}
                     >
-                      {isCollapsed ? (
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-                      ) : (
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 9l7 7 7-7" />
-                      )}
-                    </svg>
-                    {isCollapsed ? 'Expand' : 'Collapse'}
-                  </button>
+                      <svg
+                        className="w-3.5 h-3.5 text-slate-500"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        viewBox="0 0 24 24"
+                      >
+                        {isCollapsed ? (
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
+                        ) : (
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 9l7 7 7-7" />
+                        )}
+                      </svg>
+                      {isCollapsed ? 'Expand' : 'Collapse'}
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Clear history for ${moduleName}`}
+                      title="Clear history for all tests in this group"
+                      onClick={() => onClearTests(allModuleTests.map(test => test.qualified_name))}
+                      disabled={isClearing || allModuleTests.some(test => activeTestNames.has(test.qualified_name)) || !allModuleTests.some(test => historySummary?.[test.qualified_name]?.run_count)}
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:opacity-30 disabled:cursor-not-allowed focus-visible:outline-blue-500"
+                    >
+                      <TrashIcon className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
                 <div
                   className="overflow-x-auto rounded-lg border border-slate-200 bg-white"
@@ -103,17 +134,25 @@ export function TestTable({ historySummary, tests, resultsMap, statusMap, onlyFa
                     <thead>
                       <tr className="border-b border-slate-200 bg-slate-50/50 text-left text-xs text-slate-500">
                         <th scope="col" className="w-14 px-3 py-2.5 font-medium"><span className="sr-only">Run test</span></th>
-                        <th scope="col" className="px-4 py-2.5 font-medium">Test name</th>
-                        <th scope="col" className="px-4 py-2.5 font-medium">Status</th>
-                        <th scope="col" className="px-4 py-2.5 text-right font-medium" title="Completed results retained in history">Runs</th>
-                        <th scope="col" className="px-4 py-2.5 text-right font-medium">Pass rate</th>
-                        <th scope="col" className="px-4 py-2.5 font-medium whitespace-nowrap">Last completed</th>
-                        <th scope="col" className="px-4 py-2.5 text-right font-medium">Duration</th>
-                        <th scope="col" className="px-4 py-2.5 text-right font-medium">Tokens</th>
+                        {columns.map(column => (
+                          <th key={column.key} scope="col"
+                            aria-sort={tableSort?.column === column.key ? tableSort.direction === 'asc' ? 'ascending' : 'descending' : 'none'}
+                            className="px-4 py-2.5 font-medium whitespace-nowrap">
+                            <button type="button" onClick={() => toggleSort(column.key)}
+                              className={`flex w-full items-center gap-1 hover:text-blue-600 focus-visible:outline-blue-500 ${column.numeric ? 'justify-end' : ''}`}
+                              title={`Sort by ${column.label}`}>
+                              {column.label}
+                              <span aria-hidden="true" className={tableSort?.column === column.key ? 'text-blue-500' : 'text-slate-300'}>
+                                {tableSort?.column === column.key ? tableSort.direction === 'asc' ? '↑' : '↓' : '↕'}
+                              </span>
+                            </button>
+                          </th>
+                        ))}
+                        <th scope="col" className="w-14 px-3 py-2.5"><span className="sr-only">Clear history</span></th>
                       </tr>
                     </thead>
                     <tbody>
-                    {moduleTests.map(test => {
+                    {sortTests(moduleTests, tableSort, historySummary, resultsMap, statusMap).map(test => {
                       const status = (statusMap.get(test.qualified_name) || 'not-run') as 'passed'|'failed'|'queued'|'running'|'not-run';
                       const result = resultsMap.get(test.qualified_name);
                       return (
@@ -127,6 +166,9 @@ export function TestTable({ historySummary, tests, resultsMap, statusMap, onlyFa
                           result={result}
                           onViewDetails={() => onViewDetails(test.qualified_name)}
                           onRunTest={() => onRunTest(test.qualified_name)}
+                          onClearHistory={() => onClearTests([test.qualified_name])}
+                          isClearing={isClearing}
+                          clearBlocked={activeTestNames.has(test.qualified_name)}
                           detailsHref={`/testing/tests/${encodeURIComponent(test.qualified_name)}`}
                         />
                       );

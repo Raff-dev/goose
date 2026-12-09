@@ -1,7 +1,10 @@
 import { createContext, useContext, useState, useCallback, useLayoutEffect, useRef, type ReactNode } from 'react';
+import type { TestSort } from '../utils/testTable';
 import { useLocation } from 'react-router-dom';
 
 interface TestingViewState {
+  tableSort: TestSort | null;
+  setTableSort: (sort: TestSort) => void;
   collapsedModules: Record<string, boolean>;
   dashboardScrollPosition: number;
   toggleModule: (moduleName: string) => void;
@@ -13,6 +16,7 @@ interface TestingViewState {
 const TestingViewStateContext = createContext<TestingViewState | null>(null);
 
 export function TestingViewStateProvider({ children }: { children: ReactNode }) {
+  const [tableSort, setTableSort] = useState<TestSort | null>(null);
   const [collapsedModules, setCollapsedModules] = useState<Record<string, boolean>>({});
   const [dashboardScrollPosition, setDashboardScrollPosition] = useState<number>(0);
   const location = useLocation();
@@ -49,6 +53,7 @@ export function TestingViewStateProvider({ children }: { children: ReactNode }) 
   return (
     <TestingViewStateContext.Provider
       value={{
+        tableSort, setTableSort,
         collapsedModules,
         dashboardScrollPosition,
         toggleModule,
