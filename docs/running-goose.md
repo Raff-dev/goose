@@ -150,6 +150,14 @@ The last case covers import errors, a missing exported `app`, or invalid `GooseA
 `gooseapp/conftest.py` is not part of that startup validation. It becomes important later for fixture-backed discovery
 and test execution.
 
+## Queuing tests
+
+Tests execute sequentially. While a test is running, you can queue other tests or
+modules, and the dashboard remains available. Discovery uses the last complete test
+catalogue during execution; each queued test refreshes its source when the worker
+starts it. Refresh the list while idle to discover newly added or removed tests.
+Tool module reloads remain unavailable during execution to protect the active runtime.
+
 ## CLI test loop
 
 You do not need the dashboard to run tests:

@@ -8,11 +8,11 @@ from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect, st
 from goose.core.config import GooseConfig
 from goose.core.reload import runtime_lock
 from goose.testing.api.jobs import JobNotifier, JobQueue
-from goose.testing.api.jobs.job_target_resolver import resolve_targets
 from goose.testing.api.persistence import TestRunStore
 from goose.testing.api.schema import JobResource, RunRequest, TestResultModel, TestSummary
 from goose.testing.discovery import load_from_qualified_name
-from goose.testing.models.tests import TestResult
+from goose.testing.exceptions import UnknownTestError
+from goose.testing.models.tests import TestDefinition, TestResult
 
 router = APIRouter()
 
@@ -37,38 +37,50 @@ def _on_result_added(job_id: str, result: TestResult) -> None:
 job_queue = JobQueue(on_job_update=notifier.publish, on_result_added=_on_result_added)
 
 
-@router.get("/tests", response_model=list[TestSummary])
-def get_tests() -> list[TestSummary]:
-    """Return metadata for all discovered Goose tests."""
-    # Nonblocking acquisition keeps requests responsive while the worker runs.
+# Replace snapshots atomically; queued tests reload their source in the worker.
+_TEST_CATALOGUE: tuple[TestDefinition, ...] | None = None
+
+
+def _get_test_catalogue() -> tuple[TestDefinition, ...]:
+    """Refresh while idle; serve the last complete discovery during execution."""
+    global _TEST_CATALOGUE  # pylint: disable=global-statement
     if not runtime_lock.acquire(blocking=False):  # pylint: disable=consider-using-with
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="A test is running. Try again when it finishes.",
-        )
+        if _TEST_CATALOGUE is not None:
+            return _TEST_CATALOGUE
+        raise HTTPException(status_code=409, detail="Tests are loading. Please retry shortly.")
     try:
-        definitions = load_from_qualified_name(GooseConfig.TESTS_MODULE)
-        return [TestSummary.from_definition(definition) for definition in definitions]
+        _TEST_CATALOGUE = tuple(load_from_qualified_name(GooseConfig.TESTS_MODULE))
+        return _TEST_CATALOGUE
     finally:
         runtime_lock.release()
+
+
+@router.get("/tests", response_model=list[TestSummary])
+def get_tests() -> list[TestSummary]:
+    """Return test metadata without interrupting an active test."""
+    return [TestSummary.from_definition(definition) for definition in _get_test_catalogue()]
 
 
 @router.post("/runs", response_model=JobResource, status_code=status.HTTP_202_ACCEPTED)
 def create_run(payload: RunRequest | None = None) -> JobResource:
-    """Schedule execution for all tests or a targeted subset."""
-    # Nonblocking acquisition keeps requests responsive while the worker runs.
-    if not runtime_lock.acquire(blocking=False):  # pylint: disable=consider-using-with
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="A test is running. Try again when it finishes.",
-        )
-    try:
-        request = payload or RunRequest()
-        targets = resolve_targets(request.tests)
-        job = job_queue.enqueue(targets)
-        return JobResource.from_job(job)
-    finally:
-        runtime_lock.release()
+    """Queue known tests immediately, including while another test is running."""
+    request = payload or RunRequest()
+    catalogue = _get_test_catalogue()
+    targets = list(catalogue)
+    if request.tests:
+        targets = []
+        seen: set[str] = set()
+        for name in request.tests:
+            matches = [
+                test for test in catalogue if test.qualified_name == name or test.qualified_name.startswith(f"{name}.")
+            ]
+            if not matches:
+                raise UnknownTestError(f"Could not resolve qualified name: {name!r}")
+            for test in matches:
+                if test.qualified_name not in seen:
+                    targets.append(test)
+                    seen.add(test.qualified_name)
+    return JobResource.from_job(job_queue.enqueue(targets))
 
 
 @router.get("/runs", response_model=list[JobResource])

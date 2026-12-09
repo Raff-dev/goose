@@ -56,7 +56,7 @@ def test_create_run_enqueues_targets(monkeypatch) -> None:
     definitions = [_make_definition()]
     job = _make_job(status=JobStatus.QUEUED)
 
-    monkeypatch.setattr(routes, "resolve_targets", lambda tests: definitions)
+    monkeypatch.setattr(routes, "load_from_qualified_name", lambda name: definitions)
 
     class DummyQueue:
         def __init__(self) -> None:
@@ -110,3 +110,62 @@ def test_get_run_returns_job(monkeypatch) -> None:
     payload = response.json()
     assert payload["id"] == job.id
     assert payload["status"] == JobStatus.RUNNING.value
+
+
+def test_enqueue_next_test_while_worker_is_running(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    from goose.core.reload import runtime_lock
+    from goose.testing.api.jobs.job_queue import JobQueue
+    from goose.testing.api.jobs.state import JobStore
+    from goose.testing.models.tests import TestResult
+
+    started = Event()
+    release = Event()
+    finished = Event()
+    executions = []
+    definitions = [_make_definition("test_first"), _make_definition("test_second")]
+    discoveries = []
+
+    def discover(name):
+        discoveries.append(name)
+        return definitions
+
+    def execute(definition):
+        with runtime_lock:
+            executions.append(definition.name)
+            if definition.name == "test_first":
+                started.set()
+                assert release.wait(5)
+            return TestResult(definition=definition, duration=0.1)
+
+    def on_update(job):
+        if job.targets[0].name == "test_second" and job.status == JobStatus.SUCCEEDED:
+            finished.set()
+
+    monkeypatch.setattr(routes, "_TEST_CATALOGUE", None)
+    monkeypatch.setattr(routes, "load_from_qualified_name", discover)
+    monkeypatch.setattr("goose.testing.api.jobs.job_queue.execute_test", execute)
+    queue = JobQueue(job_store=JobStore(), on_job_update=on_update)
+    monkeypatch.setattr(routes, "job_queue", queue)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        first = client.post("/testing/runs", json={"tests": [definitions[0].qualified_name]})
+        assert first.status_code == 202
+        assert started.wait(2)
+        try:
+            second = pool.submit(client.post, "/testing/runs", json={"tests": [definitions[1].qualified_name]}).result(
+                timeout=2
+            )
+            assert second.status_code == 202
+            assert second.json()["status"] == "queued"
+            assert second.json()["test_statuses"][definitions[1].qualified_name] == "queued"
+            assert client.get("/testing/tests").status_code == 200
+            assert len(discoveries) == 1
+            assert executions == ["test_first"]
+            assert client.post("/testing/runs", json={"tests": ["missing"]}).status_code == 404
+        finally:
+            release.set()
+        assert finished.wait(2)
+        assert executions == ["test_first", "test_second"]
+        assert client.get(f"/testing/runs/{second.json()['id']}").json()["status"] == "succeeded"

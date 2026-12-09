@@ -15,8 +15,6 @@ from goose.core.reload import runtime_lock
 @pytest.mark.parametrize(
     ("method", "path", "payload"),
     [
-        ("GET", "/testing/tests", None),
-        ("POST", "/testing/runs", {}),
         ("POST", "/tooling/reload", {}),
         ("POST", "/tooling/tools/example/invoke", {"args": {}}),
     ],
