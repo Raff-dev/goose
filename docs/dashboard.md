@@ -53,7 +53,14 @@ Click a column heading to sort tests within each group; click again to reverse
 the order. The arrow shows the current direction. Missing values appear last.
 The eraser button on the right clears history for one test or the entire group,
 including tests hidden by the failure filter. History cannot be cleared for
-tests belonging to an active job. Click a row to inspect its details.
+tests belonging to an active job.
+
+Click a row to open its details beside the list. The selected row is highlighted;
+the list and detail panel scroll independently on desktop. The compact list keeps
+name, status, run count, and pass rate visible. Closing the panel restores all
+table columns. Sorting, filtering, and collapsed groups stay in place while
+switching tests. Test URLs open the same split view directly. On narrow screens,
+details appear below the list and selecting a test scrolls to the panel.
 
 When a case fails, open the detail view:
 

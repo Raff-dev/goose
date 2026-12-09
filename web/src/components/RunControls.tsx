@@ -52,7 +52,7 @@ export function RunControls({
 
   return (
     <SurfaceCard className="bg-white p-4 mb-6">
-      <div className="flex gap-4">
+      <div className="flex flex-wrap gap-3">
         <button
           className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold text-white shadow-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300 ${runDisabled ? 'cursor-not-allowed bg-gradient-to-r from-slate-400 to-slate-500 opacity-70' : 'bg-blue-500 hover:bg-blue-600 hover:shadow-xl'}`}
           onClick={onRunAll}

@@ -3,12 +3,13 @@ import { SummaryMetricCard } from './SummaryMetricCard';
 import SurfaceCard from './SurfaceCard';
 
 interface SummaryProps {
+  compact?: boolean;
   tests: TestSummary[];
   resultsMap: Map<string, TestResultModel>;
   statusMap: Map<string, TestStatus | 'not-run'>;
 }
 
-export function Summary({ tests, resultsMap, statusMap }: SummaryProps) {
+export function Summary({ compact = false, tests, resultsMap, statusMap }: SummaryProps) {
   const totalTests = tests.length;
   const executed = resultsMap.size;
   const passed = Array.from(resultsMap.values()).filter(r => r.passed).length;
@@ -20,6 +21,25 @@ export function Summary({ tests, resultsMap, statusMap }: SummaryProps) {
   const formattedDuration = totalDuration > 0 ? `${Math.floor(totalDuration / 60)}m ${Math.floor(totalDuration % 60)}s` : '—';
   const formattedTokens = totalTokens > 0 ? totalTokens.toLocaleString() : '—';
   const overallStatus = failed === 0 ? 'Passed' : 'Failed';
+
+  if (compact) {
+    return (
+      <section aria-label="Test suite summary" className="mb-4 flex flex-wrap items-center gap-x-8 gap-y-3 rounded-lg border border-slate-200 bg-white px-5 py-3">
+        <h1 className="mr-auto text-lg font-semibold text-slate-900">Tests</h1>
+        {[
+          ['Total', totalTests, 'text-slate-900'], ['Executed', executed, 'text-slate-900'],
+          ['Queued', queued, 'text-amber-600'], ['Passed', passed, 'text-green-700'],
+          ['Failed', failed, 'text-red-700'], ['Duration', formattedDuration, 'text-slate-700'],
+          ['Tokens', formattedTokens, 'text-slate-700'],
+        ].map(([label, value, color]) => (
+          <div key={label} className="flex items-baseline gap-2 text-sm">
+            <span className="text-slate-500">{label}</span>
+            <span className={`font-semibold tabular-nums ${color}`}>{value}</span>
+          </div>
+        ))}
+      </section>
+    );
+  }
 
   return (
     <div>

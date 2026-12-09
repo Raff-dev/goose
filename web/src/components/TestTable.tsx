@@ -9,6 +9,8 @@ import { ActionTooltip } from './ActionTooltip';
 import { TestRow } from './TestRow';
 
 interface TestTableProps {
+  compact: boolean;
+  selectedTest: string | null;
   tests: TestSummary[];
   historySummary?: Record<string, TestHistorySummary>;
   resultsMap: Map<string, TestResultModel>;
@@ -22,7 +24,7 @@ interface TestTableProps {
   onRunModule: (moduleName: string, moduleTests: TestSummary[]) => void;
 }
 
-export function TestTable({ historySummary, tests, resultsMap, statusMap, onlyFailures, activeTestNames, isClearing, onClearTests, onViewDetails, onRunTest, onRunModule }: TestTableProps) {
+export function TestTable({ compact, selectedTest, historySummary, tests, resultsMap, statusMap, onlyFailures, activeTestNames, isClearing, onClearTests, onViewDetails, onRunTest, onRunModule }: TestTableProps) {
   const { collapsedModules, toggleModule, tableSort, setTableSort } = useTestingViewState();
 
   const filtered = useMemo(() => {
@@ -58,7 +60,7 @@ export function TestTable({ historySummary, tests, resultsMap, statusMap, onlyFa
   });
 
   return (
-    <section className="mt-8">
+    <section>
       {filtered.length === 0 ? (
         <p className="text-sm text-slate-500">No tests match the current filters.</p>
       ) : (
@@ -76,7 +78,7 @@ export function TestTable({ historySummary, tests, resultsMap, statusMap, onlyFa
                 className={`pt-4 ${index === 0 ? 'border-t border-transparent' : 'border-t border-slate-200'} `}
               >
                 <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
                     <ActionTooltip content={isClearing ? 'Clearing history…' : moduleBusy ? 'Tests in this group are running or queued' : onlyFailures ? 'Run the visible failing tests in this group' : 'Run all tests in this group'}>
                       <button
                         type="button"
@@ -90,9 +92,9 @@ export function TestTable({ historySummary, tests, resultsMap, statusMap, onlyFa
                         <span className="sr-only">Run {moduleName}</span>
                       </button>
                     </ActionTooltip>
-                    <h3 className="text-base font-semibold">{moduleName}</h3>
+                    <h3 className="min-w-0 break-all text-sm font-semibold">{moduleName}</h3>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex shrink-0 items-center gap-3">
                     <button
                       type="button"
                       onClick={() => toggleModule(moduleName)}
@@ -129,7 +131,7 @@ export function TestTable({ historySummary, tests, resultsMap, statusMap, onlyFa
                   </div>
                 </div>
                 <div
-                  className="overflow-x-auto rounded-lg border border-slate-200 bg-white"
+                  className="relative overflow-x-auto rounded-lg border border-slate-200 bg-white"
                   hidden={isCollapsed}
                 >
                   <table className="w-full text-sm">
@@ -137,7 +139,7 @@ export function TestTable({ historySummary, tests, resultsMap, statusMap, onlyFa
                     <thead>
                       <tr className="border-b border-slate-200 bg-slate-50/50 text-left text-xs text-slate-500">
                         <th scope="col" className="w-14 px-3 py-2.5 font-medium"><span className="sr-only">Run test</span></th>
-                        {columns.map(column => (
+                        {columns.filter(column => !compact || !['lastCompleted', 'duration', 'tokens'].includes(column.key)).map(column => (
                           <th key={column.key} scope="col"
                             aria-sort={tableSort?.column === column.key ? tableSort.direction === 'asc' ? 'ascending' : 'descending' : 'none'}
                             className="px-4 py-2.5 font-medium whitespace-nowrap">
@@ -162,6 +164,8 @@ export function TestTable({ historySummary, tests, resultsMap, statusMap, onlyFa
                         <TestRow
                           key={test.qualified_name}
                           name={test.name}
+                          compact={compact}
+                          selected={selectedTest === test.qualified_name}
                           historySummary={historySummary?.[test.qualified_name]}
                           historyLoaded={historySummary !== undefined}
                           status={status}

@@ -19,6 +19,8 @@ function getExtraToolCalls(result: TestResultModel | undefined): string[] {
 }
 
 interface TestRowProps {
+  compact: boolean;
+  selected: boolean;
   name: string;
   historySummary?: TestHistorySummary;
   historyLoaded: boolean;
@@ -33,7 +35,7 @@ interface TestRowProps {
   detailsHref: string;
 }
 
-export function TestRow({ historySummary, historyLoaded, name, status, duration, result, onViewDetails, onRunTest, onClearHistory, isClearing, clearBlocked, detailsHref }: TestRowProps) {
+export function TestRow({ compact, selected, historySummary, historyLoaded, name, status, duration, result, onViewDetails, onRunTest, onClearHistory, isClearing, clearBlocked, detailsHref }: TestRowProps) {
   const failureType = result?.error_type ?? null;
   const totalTokens = result?.total_tokens ?? 0;
   const extraToolCalls = getExtraToolCalls(result);
@@ -64,7 +66,7 @@ export function TestRow({ historySummary, historyLoaded, name, status, duration,
     : null;
   return (
     <tr
-      className="cursor-pointer border-b border-slate-100 transition-colors hover:bg-slate-50/80 last:border-0"
+      className={`cursor-pointer border-b border-slate-100 transition-colors last:border-0 ${selected ? 'bg-blue-50 hover:bg-blue-100/60' : 'hover:bg-slate-50/80'}`}
       onClick={(event) => {
         if ((event.target as HTMLElement).closest('a, button')) return;
         if (window.getSelection()?.toString()) return;
@@ -94,7 +96,8 @@ export function TestRow({ historySummary, historyLoaded, name, status, duration,
       <td className="px-4 py-3">
         <a
           href={detailsHref}
-          className="block min-w-48 font-medium text-slate-900 hover:text-blue-600 focus-visible:outline-blue-500"
+          aria-current={selected ? 'true' : undefined}
+          className={`block font-medium hover:text-blue-600 focus-visible:outline-blue-500 ${compact ? 'min-w-32 break-all text-xs' : 'min-w-48'} ${selected ? 'text-blue-700' : 'text-slate-900'}`}
           onClick={(event: MouseEvent<HTMLAnchorElement>) => {
             if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
@@ -138,6 +141,7 @@ export function TestRow({ historySummary, historyLoaded, name, status, duration,
       <td className="px-4 py-3 text-right tabular-nums text-slate-500 whitespace-nowrap" title={historySummary ? `${historySummary.passed_count} passed / ${historySummary.run_count} completed` : undefined}>
         {historySummary?.run_count ? `${Math.round(historySummary.passed_count / historySummary.run_count * 100)}%` : '—'}
       </td>
+      {!compact && <>
       <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
         {historySummary?.last_run_at ? <time dateTime={historySummary.last_run_at} title={new Date(historySummary.last_run_at).toLocaleString()}>
           {new Date(historySummary.last_run_at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
@@ -145,6 +149,7 @@ export function TestRow({ historySummary, historyLoaded, name, status, duration,
       </td>
       <td className="px-4 py-3 text-right tabular-nums text-slate-500 whitespace-nowrap">{durationLabel ?? '—'}</td>
       <td className="px-4 py-3 text-right tabular-nums text-slate-500">{result && (status === 'passed' || status === 'failed') ? totalTokens.toLocaleString() : '—'}</td>
+      </>}
       <td className="w-14 px-3 py-3" onClick={(event) => event.stopPropagation()}>
         <ActionTooltip content={isClearing ? 'Clearing history…' : clearBlocked ? 'Wait for the active job to finish before clearing history' : !historySummary?.run_count ? 'No history to clear' : 'Clear all saved results for this test'}>
           <button

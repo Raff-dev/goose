@@ -1,3 +1,5 @@
+import { Cross2Icon } from '@radix-ui/react-icons';
+import { ActionTooltip } from './ActionTooltip';
 import { useEffect, useMemo, useState } from 'react';
 
 import type { TestResultModel, TestStatus, TestSummary } from '../api/types';
@@ -55,11 +57,6 @@ export function TestDetail({
   onBack,
   onRunTest,
 }: TestDetailProps) {
-  // Scroll to top when component mounts
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
-
   // Fetch historical results for this test
   const { data: historyResults = [], refetch: refetchHistory } = useTestHistory(test.qualified_name);
 
@@ -371,22 +368,19 @@ export function TestDetail({
   const isToolCallError = displayedResult?.error_type === 'tool_call';
 
   return (
-    <div className="space-y-6">
-      <SurfaceCard className="sticky top-4 z-10 bg-white/95 px-4 py-3 backdrop-blur">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-slate-500 min-w-0">
-            <button
-              type="button"
-              className="inline-flex items-center gap-1 text-slate-600 hover:text-slate-900"
-              onClick={onBack}
-            >
-              <svg className="h-4 w-4 -ml-0.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-              </svg>
-              Dashboard
+    <div className="min-w-0 space-y-4 [overflow-wrap:anywhere]">
+      <SurfaceCard className="sticky -top-3 z-10 bg-white/95 px-4 py-3 backdrop-blur">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Test details</h2>
+          <ActionTooltip content="Close details">
+            <button type="button" onClick={onBack} aria-label="Close details" className="flex h-7 w-7 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-900">
+              <Cross2Icon className="h-4 w-4" aria-hidden="true" />
             </button>
-            <span aria-hidden="true" className="text-slate-400">/</span>
-            <span className="truncate text-slate-900 font-semibold" title={test.name}>{test.name}</span>
+          </ActionTooltip>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <nav aria-label="Test execution history" className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-slate-500">
+            <span className="min-w-0 break-all text-slate-900 font-semibold" title={test.name}>{test.name}</span>
             {totalRuns > 0 && (
               <div className="flex items-center gap-1 ml-2">
                 <button
@@ -491,12 +485,12 @@ export function TestDetail({
 
       {displayedResult && (
         <div className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 22rem), 1fr))' }}>
             <SurfaceCard as="section" className="bg-white p-6">
               <div className="space-y-6">
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Test Overview</p>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="shrink-0 text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Test Overview</p>
                     <div className="flex flex-wrap gap-2 text-xs font-medium text-slate-500">
                       <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-3 py-1 text-slate-700">
                         <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">

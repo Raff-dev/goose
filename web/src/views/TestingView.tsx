@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { TestResultModel, TestStatus, TestSummary } from '../api/types';
 import { RunControls } from '../components/RunControls';
@@ -6,14 +6,13 @@ import { Summary } from '../components/Summary';
 import { TestDetail } from '../components/TestDetail';
 import { TestTable } from '../components/TestTable';
 import { useGlobalError } from '../context/GlobalErrorContext';
-import { useTestingViewState } from '../context/TestingViewStateContext';
 import { useClearHistory, useClearTestHistory, useCreateRun, useHistory, useHistorySummary, useRun, useRuns, useTests } from '../hooks';
 import { getErrorMessage } from '../utils/errors';
 
 export function TestingView() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { dashboardScrollPosition, setDashboardScrollPosition, saveScrollPosition } = useTestingViewState();
+  const detailPanelRef = useRef<HTMLElement>(null);
   const {
     data: tests = [],
     isLoading: testsLoading,
@@ -31,38 +30,26 @@ export function TestingView() {
   const [clearError, setClearError] = useState<unknown>(null);
 
   // Parse view state from URL
-  const { view, selectedTest } = useMemo(() => {
+  const selectedTest = useMemo(() => {
     const path = location.pathname;
     const match = path.match(/^\/testing\/tests\/(.+)$/);
     if (match) {
-      return { view: 'detail' as const, selectedTest: decodeURIComponent(match[1]) };
+      return decodeURIComponent(match[1]);
     }
-    return { view: 'dashboard' as const, selectedTest: null };
+    return null;
   }, [location.pathname]);
   const [onlyFailures, setOnlyFailures] = useState(false);
   const [currentJobId, setCurrentJobId] = useState<string | null>(null);
   const { setError } = useGlobalError();
 
-  // Restore scroll position when mounting dashboard view (e.g., coming back from another tab)
-  useLayoutEffect(() => {
-    if (view === 'dashboard' && dashboardScrollPosition > 0) {
-      window.scrollTo(0, dashboardScrollPosition);
-    }
-  }, []); // Only on mount
-
-  // Save scroll position on scroll when in dashboard view
   useEffect(() => {
-    if (view !== 'dashboard') {
-      return;
+    const panel = detailPanelRef.current;
+    if (!selectedTest || !panel) return;
+    panel.scrollTop = 0;
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+      panel.scrollIntoView({ block: 'start' });
     }
-
-    const handleScroll = () => {
-      setDashboardScrollPosition(window.scrollY);
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [view, setDashboardScrollPosition]);
+  }, [selectedTest, testsLoading, runsLoading, historyLoading]);
 
   const { data: currentJob } = useRun(currentJobId || '', !!currentJobId);
 
@@ -98,7 +85,6 @@ export function TestingView() {
   }, [currentJob]);
 
   const handleViewDetails = (testName: string) => {
-    saveScrollPosition();
     navigate(`/testing/tests/${encodeURIComponent(testName)}`);
   };
 
@@ -187,21 +173,23 @@ export function TestingView() {
 
   return (
     <>
-      {view === 'dashboard' ? (
-        <>
-          <Summary tests={tests} resultsMap={resultsMap} statusMap={statusMap} />
-          <RunControls
-            tests={tests}
-            onlyFailures={onlyFailures}
-            onOnlyFailuresChange={setOnlyFailures}
-            onRunAll={handleRunAll}
-            isRunning={isRunning}
-            onReloadTests={handleReloadTests}
-            isReloadingTests={testsFetching}
-            onClearHistory={handleClearHistory}
-            isClearingHistory={clearHistoryMutation.isPending || isClearingTests}
-          />
+      <Summary compact tests={tests} resultsMap={resultsMap} statusMap={statusMap} />
+      <RunControls
+        tests={tests}
+        onlyFailures={onlyFailures}
+        onOnlyFailuresChange={setOnlyFailures}
+        onRunAll={handleRunAll}
+        isRunning={isRunning}
+        onReloadTests={handleReloadTests}
+        isReloadingTests={testsFetching}
+        onClearHistory={handleClearHistory}
+        isClearingHistory={clearHistoryMutation.isPending || isClearingTests}
+      />
+      <div className={`mt-4 grid min-w-0 gap-5 lg:h-[calc(100dvh-17rem)] lg:min-h-[28rem] ${selectedTest ? 'lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]' : 'grid-cols-1'}`}>
+        <section aria-label="Test list" className="min-w-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
           <TestTable
+            selectedTest={selectedTest}
+            compact={!!selectedTest}
             historySummary={historySummary}
             onClearTests={handleClearTests}
             isClearing={isClearingTests || clearHistoryMutation.isPending}
@@ -214,16 +202,27 @@ export function TestingView() {
             onRunTest={handleRunTest}
             onRunModule={handleRunModule}
           />
-        </>
-      ) : selectedTestData ? (
-        <TestDetail
-          test={selectedTestData}
-          result={selectedResult}
-          status={selectedStatus}
-          onBack={handleBack}
-          onRunTest={handleRunTest}
-        />
-      ) : null}
+        </section>
+        {selectedTest && (
+          <aside ref={detailPanelRef} aria-label="Test details" className="min-w-0 scroll-mt-20 rounded-lg border border-slate-200 bg-slate-100/50 p-3 lg:overflow-y-auto lg:overscroll-contain">
+            {selectedTestData ? (
+              <TestDetail
+                key={selectedTestData.qualified_name}
+                test={selectedTestData}
+                result={selectedResult}
+                status={selectedStatus}
+                onBack={handleBack}
+                onRunTest={handleRunTest}
+              />
+            ) : (
+              <div className="p-4 text-sm text-slate-600">
+                <p>This test is not in the current test list.</p>
+                <button type="button" className="mt-3 text-blue-600" onClick={handleBack}>Close details</button>
+              </div>
+            )}
+          </aside>
+        )}
+      </div>
     </>
   );
 }
