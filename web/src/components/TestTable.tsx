@@ -3,9 +3,9 @@ import { useMemo } from 'react';
 
 import type { TestResultModel, TestStatus, TestSummary } from '../api/types';
 import { useTestingViewState } from '../context/TestingViewStateContext';
-import { TestCard } from './TestCard';
+import { TestRow } from './TestRow';
 
-interface TestGridProps {
+interface TestTableProps {
   tests: TestSummary[];
   resultsMap: Map<string, TestResultModel>;
   statusMap: Map<string, TestStatus | 'not-run'>;
@@ -15,7 +15,7 @@ interface TestGridProps {
   onRunModule: (moduleName: string, moduleTests: TestSummary[]) => void;
 }
 
-export function TestGrid({ tests, resultsMap, statusMap, onlyFailures, onViewDetails, onRunTest, onRunModule }: TestGridProps) {
+export function TestTable({ tests, resultsMap, statusMap, onlyFailures, onViewDetails, onRunTest, onRunModule }: TestTableProps) {
   const { collapsedModules, toggleModule } = useTestingViewState();
 
   const filtered = useMemo(() => {
@@ -74,6 +74,7 @@ export function TestGrid({ tests, resultsMap, statusMap, onlyFailures, onViewDet
                     type="button"
                     onClick={() => toggleModule(moduleName)}
                     className="flex items-center gap-1 text-sm text-slate-500 hover:text-slate-700"
+                    aria-expanded={!isCollapsed}
                     aria-label={`${isCollapsed ? 'Expand' : 'Collapse'} ${moduleName}`}
                   >
                     <svg
@@ -93,22 +94,30 @@ export function TestGrid({ tests, resultsMap, statusMap, onlyFailures, onViewDet
                   </button>
                 </div>
                 <div
-                  className={`overflow-hidden transition-[max-height,opacity] duration-200 ease-out ${
-                    isCollapsed ? 'max-h-0 opacity-0' : 'max-h-[2000px] opacity-100'
-                  }`}
-                  aria-hidden={isCollapsed}
+                  className="overflow-x-auto rounded-lg border border-slate-200 bg-white"
+                  hidden={isCollapsed}
                 >
-                  <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  <table className="w-full text-sm">
+                    <caption className="sr-only">Tests in {moduleName}</caption>
+                    <thead>
+                      <tr className="border-b border-slate-200 bg-slate-50/50 text-left text-xs text-slate-500">
+                        <th scope="col" className="px-4 py-2.5 font-medium">Test name</th>
+                        <th scope="col" className="px-4 py-2.5 font-medium">Status</th>
+                        <th scope="col" className="px-4 py-2.5 text-right font-medium">Duration</th>
+                        <th scope="col" className="px-4 py-2.5 text-right font-medium">Tokens</th>
+                        <th scope="col" className="px-4 py-2.5 text-right font-medium">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
                     {moduleTests.map(test => {
                       const status = (statusMap.get(test.qualified_name) || 'not-run') as 'passed'|'failed'|'queued'|'running'|'not-run';
                       const result = resultsMap.get(test.qualified_name);
                       return (
-                        <TestCard
+                        <TestRow
                           key={test.qualified_name}
                           name={test.name}
                           status={status}
                           duration={result?.duration}
-                          error={result?.error ?? undefined}
                           result={result}
                           onViewDetails={() => onViewDetails(test.qualified_name)}
                           onRunTest={() => onRunTest(test.qualified_name)}
@@ -116,7 +125,8 @@ export function TestGrid({ tests, resultsMap, statusMap, onlyFailures, onViewDet
                         />
                       );
                     })}
-                  </div>
+                    </tbody>
+                  </table>
                 </div>
               </div>
             );

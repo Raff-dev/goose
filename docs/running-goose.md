@@ -163,3 +163,41 @@ goose test run -v gooseapp.tests
 `goose test` uses the same discovery rules and writes run data under `gooseapp/data/`.
 
 If you want to understand the UI side of the same loop, continue with [`dashboard.md`](dashboard.md).
+
+## Model providers: OpenAI and OpenRouter
+
+The example agent and the default Goose validator read provider settings from `.env`.
+OpenAI is the default (`GOOSE_MODEL_PROVIDER=openai`) and uses `OPENAI_API_KEY`.
+For OpenRouter, configure:
+
+```dotenv
+GOOSE_MODEL_PROVIDER=openrouter
+OPENROUTER_API_KEY=your-openrouter-key
+GOOSE_AGENT_MODEL=openai/gpt-4o-mini
+GOOSE_VALIDATOR_MODEL=openai/gpt-4o-mini
+```
+
+Restart the API after changing credentials or provider settings. The agent model must
+support tool calling; the validator must support structured responses through tool
+calling or native structured output. Model availability and capabilities depend on
+the provider. The integration uses `langchain-openrouter` and its standard OpenRouter
+endpoint. OpenAI credentials are never used as a fallback for OpenRouter.
+
+Library users can select OpenRouter explicitly:
+
+```python
+from goose.testing import Goose
+
+goose = Goose(
+    agent_query_func=query,
+    validator_model="openrouter:openai/gpt-4o-mini",
+)
+```
+
+An explicit `validator_model` takes precedence over environment defaults. Existing
+LangChain model strings and `BaseChatModel` instances remain supported. Configure
+your own agent independently, or use `goose.core.models.resolve_model(role="agent")`
+to share these environment defaults. Only the validator is configured by `Goose`.
+
+The dashboard and local tools do not make model requests just to display their lists.
+Running an agent or an expectation validator requires a valid key for the selected provider.

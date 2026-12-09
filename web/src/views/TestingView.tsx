@@ -4,7 +4,7 @@ import type { TestResultModel, TestStatus, TestSummary } from '../api/types';
 import { RunControls } from '../components/RunControls';
 import { Summary } from '../components/Summary';
 import { TestDetail } from '../components/TestDetail';
-import { TestGrid } from '../components/TestGrid';
+import { TestTable } from '../components/TestTable';
 import { useGlobalError } from '../context/GlobalErrorContext';
 import { useTestingViewState } from '../context/TestingViewStateContext';
 import { useClearHistory, useCreateRun, useHistory, useRun, useRuns, useTests } from '../hooks';
@@ -233,7 +233,7 @@ export function TestingView() {
             onClearHistory={handleClearHistory}
             isClearingHistory={clearHistoryMutation.isPending}
           />
-          <TestGrid
+          <TestTable
             tests={tests}
             resultsMap={resultsMap}
             statusMap={statusMap}

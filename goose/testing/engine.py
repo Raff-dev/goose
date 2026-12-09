@@ -20,7 +20,7 @@ class Goose:
         agent_query_func: Callable[[str], AgentResponse],
         *,
         hooks: TestLifecycleHooks | None = None,
-        validator_model: BaseChatModel | str = "gpt-4o-mini",
+        validator_model: BaseChatModel | str | None = None,
     ) -> None:
         self._agent_query_func = agent_query_func
         self._validator_model = validator_model

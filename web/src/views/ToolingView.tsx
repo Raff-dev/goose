@@ -10,6 +10,7 @@ export function ToolingView() {
   const [tools, setTools] = useState<ToolSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [reloading, setReloading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const { setError } = useGlobalError();
   const { listScrollPosition, detailScrollPosition, selectedTool, setSelectedTool, setListScrollPosition, setDetailScrollPosition } = useToolingViewState();
 
@@ -43,9 +44,12 @@ export function ToolingView() {
     try {
       const data = await toolingApi.listTools();
       setTools(data);
+      setLoadError(null);
       setError(null);
     } catch (err) {
-      setError(getErrorMessage(err));
+      const message = getErrorMessage(err);
+      setLoadError(message);
+      setError(`Failed to load tools: ${message}`);
     } finally {
       setLoading(false);
     }
@@ -56,9 +60,12 @@ export function ToolingView() {
     try {
       const data = await toolingApi.reloadTools();
       setTools(data);
+      setLoadError(null);
       setError(null);
     } catch (err) {
-      setError(getErrorMessage(err));
+      const message = getErrorMessage(err);
+      setLoadError(message);
+      setError(`Failed to load tools: ${message}`);
     } finally {
       setReloading(false);
     }
@@ -70,6 +77,32 @@ export function ToolingView() {
 
   if (loading) {
     return <div className="text-center py-8">Loading tools...</div>;
+  }
+
+  if (loadError && tools.length === 0) {
+    return (
+      <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
+        <h3 className="text-lg font-medium text-red-800 mb-2">Unable to load tools</h3>
+        <p className="text-red-700">
+          Goose could not retrieve the tool list. Check that the API is running, then try again.
+        </p>
+        <button
+          type="button"
+          onClick={async () => {
+            setReloading(true);
+            try {
+              await fetchTools();
+            } finally {
+              setReloading(false);
+            }
+          }}
+          disabled={reloading}
+          className="mt-4 px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 disabled:opacity-50"
+        >
+          {reloading ? 'Retrying...' : 'Retry loading tools'}
+        </button>
+      </div>
+    );
   }
 
   if (tools.length === 0) {

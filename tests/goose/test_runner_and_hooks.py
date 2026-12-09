@@ -96,5 +96,100 @@ def test_goose_case_initializes_validator_only_during_evaluation(monkeypatch):
 
     goose.case(query="hi", expectations=["Responded"], expected_tool_calls=None)
 
-    validator_cls.assert_called_once_with(chat_model="gpt-4o-mini")
+    validator_cls.assert_called_once_with(chat_model=None)
     validator_instance.evaluate.assert_called_once_with(agent_output=response, expectations=["Responded"])
+
+
+def test_autouse_failure_is_reported_and_hooks_are_cleaned_up(monkeypatch):
+    hooks = DummyHooks()
+    instance = mock.Mock(hooks=hooks, consume_test_case=lambda: None)
+    definition = _definition()
+    monkeypatch.setattr("goose.testing.runner.load_from_qualified_name", lambda name: [definition])
+    monkeypatch.setattr("goose.testing.runner.build_call_arguments", lambda func, cache: {})
+    monkeypatch.setattr("goose.testing.runner.extract_goose_fixture", lambda cache: instance)
+    setup = mock.Mock(side_effect=[ValueError("fixture failed"), None])
+    monkeypatch.setattr("goose.testing.runner.apply_autouse", setup)
+    monkeypatch.setattr("goose.testing.runner._execute", lambda definition, kwargs: None)
+
+    failed = execute_test(definition)
+    assert str(failed.exception) == "fixture failed"
+    assert hooks.post_called
+    assert execute_test(definition).exception is None
+
+
+def test_django_setup_failure_releases_environment():
+    import pytest
+
+    from goose.testing.hooks import DjangoTestHooks
+
+    hooks = DjangoTestHooks()
+    with (
+        mock.patch("django.test.utils.setup_test_environment") as setup,
+        mock.patch("django.test.utils.setup_databases", side_effect=RuntimeError("db failed")),
+        mock.patch("django.test.utils.teardown_test_environment") as teardown,
+    ):
+        for _ in range(2):
+            with pytest.raises(RuntimeError, match="db failed"):
+                hooks.pre_test(_definition())
+        assert setup.call_count == teardown.call_count == 2
+
+
+def test_django_flush_failure_still_releases_database_and_environment():
+    import pytest
+
+    from goose.testing.hooks import DjangoTestHooks
+
+    hooks = DjangoTestHooks()
+    with (
+        mock.patch("django.test.utils.setup_test_environment"),
+        mock.patch("django.test.utils.setup_databases", return_value=[]),
+        mock.patch("django.core.management.call_command", side_effect=RuntimeError("flush failed")),
+        mock.patch("django.test.utils.teardown_databases") as teardown_db,
+        mock.patch("django.test.utils.teardown_test_environment") as teardown_env,
+    ):
+        hooks.pre_test(_definition())
+        with pytest.raises(RuntimeError, match="flush failed"):
+            hooks.post_test(_definition())
+        hooks.post_test(_definition())
+        teardown_db.assert_called_once()
+        teardown_env.assert_called_once()
+
+
+def test_discovery_waits_until_test_execution_finishes(monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    from goose.testing.discovery import load_from_qualified_name
+
+    started = Event()
+    release = Event()
+    discovery_requested = Event()
+    discovered = Event()
+    definition = _definition()
+
+    def run_test(definition):
+        started.set()
+        assert release.wait(5)
+
+    def discover(name):
+        discovered.set()
+        return []
+
+    def request_discovery():
+        discovery_requested.set()
+        return load_from_qualified_name("sample.tests")
+
+    monkeypatch.setattr("goose.testing.runner._execute_test", run_test)
+    monkeypatch.setattr("goose.testing.discovery._load_from_qualified_name", discover)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        running = pool.submit(execute_test, definition)
+        assert started.wait(5)
+        pending = pool.submit(request_discovery)
+        assert discovery_requested.wait(5)
+        try:
+            assert not discovered.wait(0.1)
+        finally:
+            release.set()
+        running.result(timeout=5)
+        assert pending.result(timeout=5) == []
+        assert discovered.is_set()

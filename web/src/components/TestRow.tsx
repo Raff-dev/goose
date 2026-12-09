@@ -16,18 +16,17 @@ function getExtraToolCalls(result: TestResultModel | undefined): string[] {
   return [...actual].filter(name => !expected.has(name));
 }
 
-interface TestCardProps {
+interface TestRowProps {
   name: string;
   status: 'passed' | 'failed' | 'queued' | 'running' | 'not-run';
   duration?: number;
-  error?: string;
   result?: TestResultModel | undefined;
   onViewDetails: () => void;
   onRunTest: () => void;
   detailsHref: string;
 }
 
-export function TestCard({ name, status, duration, error, result, onViewDetails, onRunTest, detailsHref }: TestCardProps) {
+export function TestRow({ name, status, duration, result, onViewDetails, onRunTest, detailsHref }: TestRowProps) {
   const failureType = result?.error_type ?? null;
   const totalTokens = result?.total_tokens ?? 0;
   const extraToolCalls = getExtraToolCalls(result);
@@ -57,16 +56,25 @@ export function TestCard({ name, status, duration, error, result, onViewDetails,
     ? `${duration.toFixed(2)}s`
     : null;
   return (
-    <div className="card flex flex-col gap-2 min-h-[170px]">
-      <div className="flex items-center gap-2 mb-1 min-w-0">
-        <span className={`icon-circle ${statusColor}`}>{badgeIcon}</span>
-        <span className="font-semibold text-lg text-gray-900 truncate" title={name}>{name}</span>
-      </div>
-      <div className="flex items-center gap-2 mb-2">
-        <span className={`text-xs font-semibold px-2 py-1 rounded ${statusColor}`}>{statusLabel}{durationLabel ? ` (${durationLabel})` : ''}</span>
-      </div>
+    <tr className="border-b border-slate-100 transition-colors hover:bg-slate-50/80 last:border-0">
+      <td className="px-4 py-3">
+        <a
+          href={detailsHref}
+          className="block min-w-48 font-medium text-slate-900 hover:text-blue-600 focus-visible:outline-blue-500"
+          onClick={(event: MouseEvent<HTMLAnchorElement>) => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            onViewDetails();
+          }}
+        >{name}</a>
+      </td>
+      <td className="px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-1 text-xs font-medium ${statusColor}`}>
+            {badgeIcon}{statusLabel}
+          </span>
       {failureType && status !== 'queued' && status !== 'running' && (
-        <div className="mb-2">
+        <div>
           <span className={`text-xs font-semibold px-2 py-1 rounded-full bg-red-50 text-red-800 border border-red-100`}>
             {failureType === 'tool_call'
               ? 'Tool Call Mismatch'
@@ -79,7 +87,7 @@ export function TestCard({ name, status, duration, error, result, onViewDetails,
         </div>
       )}
       {hasExtraToolCalls && (
-        <div className="mb-2">
+        <div>
           <span
             className="text-xs font-semibold px-2 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-100"
             title={`Extra tools: ${extraToolCalls.join(', ')}`}
@@ -88,8 +96,12 @@ export function TestCard({ name, status, duration, error, result, onViewDetails,
           </span>
         </div>
       )}
-      {/* Error details are intentionally omitted from the card; use View Details for full context */}
-      <div className="mt-auto flex justify-end gap-2">
+        </div>
+      </td>
+      <td className="px-4 py-3 text-right tabular-nums text-slate-500 whitespace-nowrap">{durationLabel ?? '—'}</td>
+      <td className="px-4 py-3 text-right tabular-nums text-slate-500">{result && (status === 'passed' || status === 'failed') ? totalTokens.toLocaleString() : '—'}</td>
+      <td className="px-4 py-3">
+        <div className="flex items-center justify-end gap-2 whitespace-nowrap">
         <button
           className={
             `flex items-center gap-1 border rounded-md px-3 py-1 text-sm font-medium transition ` +
@@ -97,6 +109,7 @@ export function TestCard({ name, status, duration, error, result, onViewDetails,
               ? 'border-gray-200 bg-gray-50 text-gray-400 cursor-not-allowed opacity-70'
               : 'border-gray-300 text-gray-700 hover:bg-gray-50')
           }
+          aria-label={`Run ${name}`}
           onClick={onRunTest}
           disabled={status === 'running' || status === 'queued'}
           title={status === 'running' || status === 'queued' ? 'Test is running or queued' : 'Run test'}
@@ -119,7 +132,8 @@ export function TestCard({ name, status, duration, error, result, onViewDetails,
         >
           View Details
         </a>
-      </div>
-    </div>
+        </div>
+      </td>
+    </tr>
   );
 }

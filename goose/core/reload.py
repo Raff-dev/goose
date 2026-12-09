@@ -4,8 +4,12 @@ from __future__ import annotations
 
 import importlib
 import sys
+from threading import RLock
 
 from goose.core.config import GooseConfig
+
+# Module namespaces and fixture registrations are shared by API and worker threads.
+runtime_lock = RLock()
 
 
 def collect_submodules(package_name: str) -> list[str]:
@@ -104,6 +108,12 @@ def reload_source_modules(*, extra_exclude_suffixes: list[str] | None = None) ->
     Args:
         extra_exclude_suffixes: Additional module suffixes to exclude (e.g., [".conftest"]).
     """
+    with runtime_lock:
+        _reload_source_modules(extra_exclude_suffixes=extra_exclude_suffixes)
+
+
+def _reload_source_modules(*, extra_exclude_suffixes: list[str] | None = None) -> None:
+    """Reload modules while holding the runtime lock."""
     config = GooseConfig()
 
     reload_exclude = config.compute_reload_exclude()

@@ -6,6 +6,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect, status  # type: ignore[import-not-found]
 
 from goose.core.config import GooseConfig
+from goose.core.reload import runtime_lock
 from goose.testing.api.jobs import JobNotifier, JobQueue
 from goose.testing.api.jobs.job_target_resolver import resolve_targets
 from goose.testing.api.persistence import TestRunStore
@@ -39,17 +40,35 @@ job_queue = JobQueue(on_job_update=notifier.publish, on_result_added=_on_result_
 @router.get("/tests", response_model=list[TestSummary])
 def get_tests() -> list[TestSummary]:
     """Return metadata for all discovered Goose tests."""
-    definitions = load_from_qualified_name(GooseConfig.TESTS_MODULE)
-    return [TestSummary.from_definition(definition) for definition in definitions]
+    # Nonblocking acquisition keeps requests responsive while the worker runs.
+    if not runtime_lock.acquire(blocking=False):  # pylint: disable=consider-using-with
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A test is running. Try again when it finishes.",
+        )
+    try:
+        definitions = load_from_qualified_name(GooseConfig.TESTS_MODULE)
+        return [TestSummary.from_definition(definition) for definition in definitions]
+    finally:
+        runtime_lock.release()
 
 
 @router.post("/runs", response_model=JobResource, status_code=status.HTTP_202_ACCEPTED)
 def create_run(payload: RunRequest | None = None) -> JobResource:
     """Schedule execution for all tests or a targeted subset."""
-    request = payload or RunRequest()
-    targets = resolve_targets(request.tests)
-    job = job_queue.enqueue(targets)
-    return JobResource.from_job(job)
+    # Nonblocking acquisition keeps requests responsive while the worker runs.
+    if not runtime_lock.acquire(blocking=False):  # pylint: disable=consider-using-with
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A test is running. Try again when it finishes.",
+        )
+    try:
+        request = payload or RunRequest()
+        targets = resolve_targets(request.tests)
+        job = job_queue.enqueue(targets)
+        return JobResource.from_job(job)
+    finally:
+        runtime_lock.release()
 
 
 @router.get("/runs", response_model=list[JobResource])

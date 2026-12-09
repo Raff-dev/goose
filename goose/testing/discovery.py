@@ -11,7 +11,7 @@ from pathlib import Path
 from types import ModuleType
 
 from goose.core.config import GooseConfig
-from goose.core.reload import collect_submodules, reload_module, reload_source_modules
+from goose.core.reload import collect_submodules, reload_module, reload_source_modules, runtime_lock
 from goose.testing import fixtures as fixture_registry
 from goose.testing.exceptions import TestLoadError, UnknownTestError
 from goose.testing.models.tests import TestDefinition
@@ -162,7 +162,8 @@ def load_from_qualified_name(qualified_name: str) -> list[TestDefinition]:
         TestLoadError: If test code fails to load (syntax errors, missing imports, etc.).
     """
     try:
-        return _load_from_qualified_name(qualified_name)
+        with runtime_lock:
+            return _load_from_qualified_name(qualified_name)
     except UnknownTestError:
         raise
     except Exception as exc:

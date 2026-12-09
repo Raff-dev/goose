@@ -6,6 +6,7 @@ from dotenv import load_dotenv
 from langchain.agents import create_agent
 
 from example_system.tools import TOOLS
+from goose.core.models import resolve_model
 
 load_dotenv()
 
@@ -24,7 +25,7 @@ When answering questions:
 
 # Pre-built agent instance for use with GooseApp
 agent = create_agent(
-    model="gpt-4o-mini",
+    model=resolve_model(role="agent"),
     tools=TOOLS,
     system_prompt=SYSTEM_PROMPT,
     name="Goose Outfitters Agent",

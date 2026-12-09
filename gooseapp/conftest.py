@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from django.utils import timezone
 from langchain_core.messages import BaseMessage, HumanMessage
 
 from example_system.agent import agent
@@ -85,7 +84,7 @@ def setup_data() -> None:
             {"product": hiking_boots, "quantity": 1, "price_usd": 150.0},
             {"product": backpack, "quantity": 1, "price_usd": 200.0},
         ],
-        date=timezone.make_aware(datetime(2025, 10, 15, 0, 0)),
+        date=datetime(2025, 10, 15, 0, 0),
         buyer={"name": "Jane Smith", "email": "jane@example.com"},
     )
 
@@ -100,5 +99,4 @@ def goose_fixture() -> Goose:
     return Goose(
         agent_query_func=query,
         hooks=DjangoTestHooks(),
-        validator_model="gpt-4o-mini",
     )
