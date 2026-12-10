@@ -27,7 +27,7 @@
 
 ## See Goose in action
 
-[![Watch the Goose dashboard walkthrough](https://raw.githubusercontent.com/Raff-dev/goose/main/landing/public/videos/goose-dashboard-walkthrough-v3.webp)](https://raff-dev.github.io/goose/watch/)
+[![Watch the Goose dashboard walkthrough](https://raw.githubusercontent.com/Raff-dev/goose/main/landing/public/videos/goose-dashboard-walkthrough-v4.webp)](https://raff-dev.github.io/goose/watch/)
 
 [Watch the walkthrough](https://raff-dev.github.io/goose/watch/) — run and queue tests, inspect expectations and traces, invoke tools, and chat with an agent. English narration and captions.
 
