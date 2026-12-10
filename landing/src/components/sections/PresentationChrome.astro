@@ -18,17 +18,21 @@ const chrome = site.presentation.chrome;
       />
       <div>
         <div class="text-sm font-semibold text-foreground">{chrome.brand}</div>
-        <div class="text-[0.68rem] uppercase tracking-[0.22em] text-muted-foreground">{chrome.kicker}</div>
+        <div class="hidden text-[0.68rem] uppercase tracking-[0.22em] text-muted-foreground sm:block">{chrome.kicker}</div>
       </div>
     </a>
 
-    <div class="pointer-events-auto hidden items-center gap-3 sm:flex">
-      <span class="rounded-full border border-white/10 bg-slate-950/70 px-4 py-2 text-[0.68rem] uppercase tracking-[0.22em] text-muted-foreground">
-        {chrome.kicker}
-      </span>
+    <div class="pointer-events-auto flex items-center gap-3">
+      <a
+        href={withBase("/#demo")}
+        class="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-cyan-300/40 bg-slate-950/90 px-4 py-2.5 text-sm font-semibold text-cyan-100 transition hover:bg-cyan-400/15 focus-visible:outline-cyan-300"
+      >
+        <svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" class="h-4 w-4"><path d="M4 2.5v11L13 8 4 2.5Z" /></svg>
+        Watch demo
+      </a>
       <a
         href={withBase(chrome.appendixHref)}
-        class="inline-flex items-center justify-center rounded-full border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-semibold text-foreground transition hover:border-cyan-300/40 hover:text-cyan-100"
+        class="hidden items-center justify-center rounded-full border border-white/10 bg-white/5 px-4 py-2.5 text-sm font-semibold text-foreground transition hover:border-cyan-300/40 hover:text-cyan-100 md:inline-flex"
       >
         {chrome.appendixLabel}
       </a>
@@ -37,7 +41,7 @@ const chrome = site.presentation.chrome;
           href={chrome.primaryCta.href}
           target="_blank"
           rel="noreferrer noopener"
-          class="inline-flex items-center justify-center rounded-full bg-cyan-400 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-glow transition hover:bg-cyan-300"
+          class="hidden items-center justify-center rounded-full bg-cyan-400 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-glow transition hover:bg-cyan-300 sm:inline-flex"
         >
           {chrome.primaryCta.label}
         </a>

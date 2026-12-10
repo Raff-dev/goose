@@ -1,10 +1,8 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import DashboardVideo from "../components/DashboardVideo.astro";
 import { withBase } from "../lib/paths.ts";
 
-const video = withBase("/videos/goose-dashboard-walkthrough-v4.mp4");
-const poster = withBase("/videos/goose-dashboard-walkthrough-v4.webp");
-const captions = withBase("/videos/goose-dashboard-walkthrough-v4.vtt");
 const transcript = [
   {
     title: "Overview",
@@ -52,27 +50,7 @@ const transcript = [
       </p>
     </header>
 
-    <figure>
-      <video
-        controls
-        playsinline
-        preload="metadata"
-        poster={poster}
-        width="1920"
-        height="1080"
-        aria-label="Goose dashboard walkthrough with English narration"
-        aria-describedby="video-description"
-        class="aspect-video w-full rounded-2xl border border-white/10 bg-slate-950 shadow-soft"
-      >
-        <source src={video} type="video/mp4" />
-        <track kind="captions" src={captions} srclang="en" label="English" />
-        <p>Your browser does not support embedded video. <a href={video}>Download the walkthrough.</a></p>
-      </video>
-      <figcaption id="video-description" class="mt-4 flex flex-wrap justify-between gap-3 text-sm text-muted-foreground">
-        <span>English narration · Captions included · Recorded in the Goose example app</span>
-        <a href={video} class="text-link" download>Download video</a>
-      </figcaption>
-    </figure>
+    <DashboardVideo />
 
     <section aria-labelledby="transcript-title" class="mx-auto mt-14 max-w-3xl pb-10">
       <h2 id="transcript-title" class="text-2xl font-bold tracking-tight">Transcript</h2>
