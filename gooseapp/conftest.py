@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import os
 from datetime import datetime
 
-from django.utils import timezone
+from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import BaseMessage, HumanMessage
+from langchain_openrouter import ChatOpenRouter
 
 from example_system.agent import agent
 from example_system.models import Product, ProductInventory, Transaction, TransactionItem, create_transaction
@@ -85,7 +87,7 @@ def setup_data() -> None:
             {"product": hiking_boots, "quantity": 1, "price_usd": 150.0},
             {"product": backpack, "quantity": 1, "price_usd": 200.0},
         ],
-        date=timezone.make_aware(datetime(2025, 10, 15, 0, 0)),
+        date=datetime(2025, 10, 15, 0, 0),
         buyer={"name": "Jane Smith", "email": "jane@example.com"},
     )
 
@@ -97,8 +99,11 @@ def goose_fixture() -> Goose:
     The GooseApp tools are available via gooseapp.app for reference,
     but the Goose instance uses the agent's built-in tools.
     """
+    validator_model: BaseChatModel | str = os.getenv("GOOSE_VALIDATOR_MODEL", "gpt-4o-mini")
+    if os.getenv("GOOSE_MODEL_PROVIDER", "openai") == "openrouter":
+        validator_model = ChatOpenRouter(model=os.getenv("GOOSE_VALIDATOR_MODEL", "openai/gpt-4o-mini"))
     return Goose(
         agent_query_func=query,
+        validator_model=validator_model,
         hooks=DjangoTestHooks(),
-        validator_model="gpt-4o-mini",
     )

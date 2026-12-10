@@ -1,15 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { applyRunsStreamMessage, clearHistoryCache } from './utils/testingCache';
+import type { RunsStreamMessage } from './utils/testingCache';
 import { API_BASE_URL, apiClient } from './api/client';
 import type { JobResource, RunRequestPayload, TestResultModel, TestStatus } from './api/types';
-
-type RunsStreamMessage =
-  | { type: 'snapshot'; jobs: JobResource[] }
-  | { type: 'job'; job: JobResource };
-
-const sortRuns = (runs: JobResource[]): JobResource[] => {
-  return [...runs].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-};
 
 const buildRunsWebSocketUrl = (): string | null => {
   try {
@@ -58,31 +52,7 @@ export const useRuns = () => {
     const handleMessage = (event: MessageEvent<string>) => {
       try {
         const payload = JSON.parse(event.data) as RunsStreamMessage;
-        if (payload.type === 'snapshot') {
-          const jobs = sortRuns(payload.jobs || []);
-          queryClient.setQueryData(['runs'], jobs);
-          jobs.forEach(job => {
-            queryClient.setQueryData(['runs', job.id], job);
-          });
-        } else if (payload.type === 'job' && payload.job) {
-          const job = payload.job;
-          queryClient.setQueryData(['runs'], (current: JobResource[] | undefined) => {
-            const next = (current || []).filter(item => item.id !== job.id);
-            next.push(job);
-            return sortRuns(next);
-          });
-          queryClient.setQueryData(['runs', job.id], job);
-
-          // When a job completes (succeeded/failed), invalidate test history for affected tests
-          // so that TestDetail components show accurate history counts
-          if (job.status === 'succeeded' || job.status === 'failed') {
-            for (const result of job.results) {
-              queryClient.invalidateQueries({ queryKey: ['history', result.qualified_name] });
-            }
-            // Also invalidate the global history
-            queryClient.invalidateQueries({ queryKey: ['history'] });
-          }
-        }
+        applyRunsStreamMessage(queryClient, payload);
       } catch (err) {
         console.error('Failed to process runs websocket payload', err);
       }
@@ -202,12 +172,7 @@ export const useClearHistory = () => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => apiClient.clearHistory(),
-    onSuccess: () => {
-      // Clear the history cache and refetch
-      queryClient.setQueryData(['history'], {});
-      // Also clear runs since we're resetting state
-      queryClient.setQueryData(['runs'], []);
-    },
+    onSuccess: () => clearHistoryCache(queryClient),
   });
 };
 
@@ -218,6 +183,7 @@ export const useClearTestHistory = () => {
     onSuccess: (_, qualifiedName) => {
       // Clear the test-specific history cache
       queryClient.setQueryData(['history', qualifiedName], []);
+      queryClient.invalidateQueries({ queryKey: ['history', 'summary'] });
       // Remove from global history cache
       queryClient.setQueryData(['history'], (old: Record<string, TestResultModel> | undefined) => {
         if (!old) return {};
@@ -242,3 +208,8 @@ export const useDeleteTestRun = () => {
     },
   });
 };
+
+export const useHistorySummary = () => useQuery({
+  queryKey: ['history', 'summary'],
+  queryFn: apiClient.getHistorySummary,
+});

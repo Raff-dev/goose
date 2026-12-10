@@ -1,164 +1,92 @@
-# Goose release publish handover
+# Goose releases
 
-This document records the Goose 0.2.0 release handover and the safe publish flow for future releases.
+Goose publishes `llm-goose` to PyPI and `@llm-goose/dashboard-cli` to npm.
+The GitHub Actions **Release** workflow (`.github/workflows/release.yml`) uses
+Trusted Publishing through GitHub OIDC. No npm or PyPI token is required by this workflow.
 
-## Baseline
+## Trusted Publisher configuration
 
-- Branch: `chore/release-publish-handover`
-- Started from: `origin/main`
-- Main commit at handover time: `ae28cb8` (`Merge pull request #37 from Raff-dev/fix/restore-github-landing-ctas`)
+Configure each registry to trust these exact values:
 
-## What is already verified
+| Field | Value |
+| --- | --- |
+| GitHub owner | `Raff-dev` |
+| Repository | `goose` |
+| Workflow filename | `release.yml` |
+| GitHub environment | `release` |
 
-These checks already passed during release preflight on a different machine:
+- **npm:** open the settings for `@llm-goose/dashboard-cli`, add GitHub Actions
+  under Trusted Publishing, and allow direct publication with `npm publish`.
+- **PyPI:** open the Publishing settings for `llm-goose` and add a GitHub publisher.
+- **GitHub:** configure environment `release` to allow only the `main` branch,
+  with Rafał as a required reviewer. The reviewer must be able to approve a run
+  that they initiated; do not enable prevention of self-review for a single-maintainer release.
 
-1. Backend package build:
-   - `uv build`
-   - `uv run twine check dist/*`
-2. Frontend package prepublish flow:
-   - `cd web && npm ci`
-   - `cd web && npm run build`
-   - `cd web && npm run build:cli`
-   - package contents/build path verified
-3. Full test suite:
-   - `make test`
-   - Result at handover time: `197 passed`
+A registry may require interactive sign-in or 2FA when registering its publisher.
+A new npm trusted-publisher configuration must complete its first publication within
+its activation window; check the current npm UI for its expiry.
 
-At handover time there was no remaining product-code failure blocking release work; the only failing preflight issue was the old test-harness coupling to `OPENAI_API_KEY`, and that is now fixed.
+The build job has no OIDC permission. Only the two publication jobs use the protected
+`release` environment and `id-token: write`. They publish the artifacts from the same
+workflow run, without rebuilding source code or executing package lifecycle scripts.
+GitHub-hosted Ubuntu runners perform all jobs. Action dependencies are pinned to commit SHAs.
 
-Update after the handover branch audit on the current machine:
+## Prepare a version
 
-- Goose test harness was fixed to lazily initialize `AgentValidator`
-- current suite now passes without `OPENAI_API_KEY`
-- current result: `199 passed`
-
-## Why publish had not happened at handover time
-
-The preflight machine did not have publish auth:
-
-- no usable `.pypirc` / PyPI upload credentials
-- no npm auth (`npm whoami` returned `ENEEDAUTH`)
-
-This branch contains no secrets.
-
-## 0.2.0 outcome
-
-Goose 0.2.0 has now been published successfully:
-
-- `llm-goose` 0.2.0 on PyPI
-- `@llm-goose/dashboard-cli` 0.2.0 on npm
-
-The repo changes on this branch exist to sync `main` with that already-published release and to preserve the hardened release flow.
-
-Do not re-run `make pub-minor` expecting to publish 0.2.0 again. From the repo state produced by this branch, the next minor publish would be `0.3.0`.
-
-## Important repo behavior
-
-Goose now has a safer release flow:
-
-- `make release-preflight`
-  - runs tests
-  - rebuilds the Python package and runs `twine check`
-  - installs frontend deps with `npm ci`
-  - builds the frontend/CLI bundle
-  - runs `npm pack --dry-run` so package contents are validated without failing on already-published npm versions
-- `make pub`
-  - publishes both packages immediately
-  - defaults to `VERSION_BUMP=patch`
-- `make pub-minor`
-  - publishes both packages with a minor bump
-- `make pub VERSION_BUMP=minor`
-  - equivalent explicit form of `make pub-minor`
-
-For the next future minor release after 0.2.0 (for example `0.3.0`), use:
+Work on a feature branch, review the changes, and merge the version metadata into `main`:
 
 ```bash
-make pub-minor
+uv version --bump minor
+cd web
+npm version minor --no-git-tag-version
+cd ..
 ```
 
-From `Makefile`:
+Commit `pyproject.toml`, `uv.lock`, `web/package.json`, and `web/package-lock.json`.
+The Python and npm packages must declare the same exact stable version, including
+both lockfiles. If these files already declare the desired version, do not bump them again.
 
-- `pub-back`
-  - bumps backend version with `uv version --bump $(VERSION_BUMP)`
-  - rebuilds package
-  - runs `twine check`
-  - uploads via `.pypirc`
-- `pub-front`
-  - bumps frontend version with `npm version $(VERSION_BUMP) --no-git-tag-version`
-  - installs deps with `npm ci`
-  - builds frontend and CLI bundle
-  - publishes to npm
+## Verify and publish
 
-## Continue on the user machine for future releases
+1. Open **GitHub Actions → Release → Run workflow** and select `main`.
+2. Enter the exact committed version (for example `0.3.0`). Keep `dry_run` enabled.
+3. Confirm that the build job succeeds and inspect the Python and npm artifacts.
+4. Run **Release** again for the same version with `dry_run` disabled and target `both`.
+5. Approve both publication jobs in the `release` environment.
+6. Confirm the new version is available on both registry package pages.
 
-Run everything from the repo root unless noted otherwise.
+Every run validates package and lockfile versions, runs backend tests and frontend
+regression tests, builds both packages, checks Python distributions, and inspects the npm
+package contents before uploading artifacts. A dry run performs all these checks without
+requesting publication approval or publishing anything.
 
-### 1. Ensure local auth exists
+Only `main` can run the build job. Releases are serialized; a new request does not cancel
+an active release. `npm` and `pypi` are separate target options so a failed registry can
+be retried after the other has succeeded. Use the same version and commit for a partial
+retry. Published versions are immutable: the workflow deliberately fails rather than
+silently accepting an existing registry version.
 
-Expected local inputs:
+The workflow publishes the version already committed in source; it does not change
+version files, create commits, merge pull requests, or create release tags.
 
-- `.pypirc` present in repo root for `twine upload`
-- npm auth available via `~/.npmrc` or repo-local `.npmrc`
+## Local preflight and manual publication
 
-Notes:
+`make release-preflight` runs backend tests, builds the Python package, checks distributions,
+builds the dashboard and CLI, and runs `npm pack --dry-run`. It does not publish or bump versions.
 
-- `.pypirc`, `.npmrc`, `.env`, and `.env.*` are ignored by `.gitignore`; `.env.example` remains the only tracked env template
-- do not commit credentials
-- `OPENAI_API_KEY` is no longer required for the current Goose test suite
-- pre-commit + CI now enforce `detect-private-key`, `detect-secrets`, and a guard that rejects tracked `.env*`, `.pypirc`, and `.npmrc` files
+The Makefile also provides local authenticated publication commands:
 
-### 2. Sanity-check auth before any publish attempt
+- `make pub-front VERSION_BUMP=minor`: bumps, builds, and publishes npm.
+- `make pub-back VERSION_BUMP=minor`: bumps, builds, and publishes PyPI.
+- `make pub-minor`: executes both local publication commands.
 
-```bash
-test -f .pypirc
-npm whoami
-```
+These local commands require npm authentication and a `.pypirc` respectively.
+They are distinct from the OIDC workflow and always bump versions before uploading.
+Do not use them to retry a version that has already been prepared. Credential files
+remain ignored by Git and must never be committed.
 
-### 3. Re-run the exact release preflight locally
+## References
 
-First provide the local auth inputs listed above and rerun the preflight.
-
-```bash
-make release-preflight
-```
-
-Expected result:
-
-- tests pass
-- backend build passes
-- frontend package dry-run passes
-- `npm whoami` succeeds
-
-### 4. Run the real publish only after the preflight is green
-
-```bash
-make pub-minor
-```
-
-## Expected file changes after publish
-
-After a successful future `make pub-minor`, expect version bumps at least in:
-
-- `pyproject.toml`
-- `web/package.json`
-- likely `web/package-lock.json`
-
-Review the diff before committing.
-
-## After publish
-
-1. Verify the released versions on PyPI and npm.
-2. Commit only the version bump files and any lockfile changes caused by publish prep.
-3. Push the branch and open a PR back to `main` so the repo matches the published versions.
-
-## Suggested local command sequence for the next minor release
-
-```bash
-git checkout chore/release-publish-handover
-
-test -f .pypirc
-npm whoami
-make release-preflight
-make pub-minor
-git status --short
-```
+- [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)
+- [PyPI publisher configuration](https://docs.pypi.org/trusted-publishers/adding-a-publisher/)
+- [PyPI publishing workflow](https://docs.pypi.org/trusted-publishers/using-a-publisher/)

@@ -1,3 +1,4 @@
+import { useId } from "react";
 import type { AgentSummary } from "../../api/types";
 
 interface AgentSelectorProps {
@@ -11,15 +12,17 @@ export function AgentSelector({
   selectedAgentId,
   onAgentChange,
 }: AgentSelectorProps) {
+  const id = useId();
   return (
-    <div className="bg-white border border-gray-200 rounded-lg p-4">
-      <label className="block text-sm font-medium text-gray-700 mb-1">
+    <div className="flex min-w-0 items-center gap-2">
+      <label htmlFor={id} className="shrink-0 text-sm text-slate-500">
         Agent
       </label>
       <select
+        id={id}
         value={selectedAgentId}
         onChange={(e) => onAgentChange(e.target.value)}
-        className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className="h-9 min-w-0 max-w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
       >
         {agents.map((agent) => (
           <option key={agent.id} value={agent.id}>

@@ -5,7 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, status  # type: ignore[import-not-found]
 
 from goose.core.config import GooseConfig
-from goose.core.reload import reload_source_modules
+from goose.core.reload import reload_source_modules, runtime_lock
 from goose.tooling.api.schema import InvokeRequest, InvokeResponse, ToolDetail, ToolSummary
 from goose.tooling.executor import ToolExecutionError, invoke_tool_async
 from goose.tooling.schema import extract_tool_schema, get_tool_by_name
@@ -29,11 +29,20 @@ def _get_goose_app():
 
 def _reload_tools() -> list:
     """Reload tool modules and return fresh tools from GooseApp."""
-    config = GooseConfig()
-    # Exclude conftest modules - tooling doesn't need fixtures
-    reload_source_modules(extra_exclude_suffixes=[".conftest"])
-    config.refresh_app()
-    return _get_tools()
+    # Nonblocking acquisition keeps requests responsive while the worker runs.
+    if not runtime_lock.acquire(blocking=False):  # pylint: disable=consider-using-with
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A test is running. Try again when it finishes.",
+        )
+    try:
+        config = GooseConfig()
+        # Exclude conftest modules - tooling doesn't need fixtures.
+        reload_source_modules(extra_exclude_suffixes=[".conftest"])
+        config.refresh_app()
+        return _get_tools()
+    finally:
+        runtime_lock.release()
 
 
 @router.get("/tools", response_model=list[ToolSummary])

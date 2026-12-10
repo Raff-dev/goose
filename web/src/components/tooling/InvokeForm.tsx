@@ -115,7 +115,7 @@ export function InvokeForm({ schema, onInvoke, isLoading, useRawJson }: InvokeFo
       <button
         type="submit"
         disabled={isLoading}
-        className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="inline-flex h-9 items-center rounded-md bg-blue-500 px-3 text-sm font-medium text-white hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-blue-500"
       >
         {isLoading ? 'Invoking...' : 'Invoke Tool'}
       </button>
