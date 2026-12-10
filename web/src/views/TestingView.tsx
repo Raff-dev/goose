@@ -1,19 +1,20 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { TestResultModel, TestStatus, TestSummary } from '../api/types';
 import { RunControls } from '../components/RunControls';
 import { Summary } from '../components/Summary';
 import { TestDetail } from '../components/TestDetail';
-import { TestGrid } from '../components/TestGrid';
+import { TestSplitPane } from '../components/TestSplitPane';
+import { TestTable } from '../components/TestTable';
 import { useGlobalError } from '../context/GlobalErrorContext';
-import { useTestingViewState } from '../context/TestingViewStateContext';
-import { useClearHistory, useCreateRun, useHistory, useRun, useRuns, useTests } from '../hooks';
+import { useClearHistory, useClearTestHistory, useCreateRun, useHistory, useHistorySummary, useRun, useRuns, useTests } from '../hooks';
 import { getErrorMessage } from '../utils/errors';
 
 export function TestingView() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { dashboardScrollPosition, setDashboardScrollPosition, saveScrollPosition } = useTestingViewState();
+  const [detailsExpanded, setDetailsExpanded] = useState(false);
+  const detailPanelRef = useRef<HTMLElement>(null);
   const {
     data: tests = [],
     isLoading: testsLoading,
@@ -23,119 +24,61 @@ export function TestingView() {
   } = useTests();
   const { data: runs = [], isLoading: runsLoading } = useRuns();
   const { data: history = {}, isLoading: historyLoading } = useHistory();
+  const { data: historySummary, error: historySummaryError } = useHistorySummary();
   const createRunMutation = useCreateRun();
   const clearHistoryMutation = useClearHistory();
+  const clearTestHistoryMutation = useClearTestHistory();
+  const [isClearingTests, setIsClearingTests] = useState(false);
+  const [clearError, setClearError] = useState<unknown>(null);
 
   // Parse view state from URL
-  const { view, selectedTest } = useMemo(() => {
+  const selectedTest = useMemo(() => {
     const path = location.pathname;
     const match = path.match(/^\/testing\/tests\/(.+)$/);
     if (match) {
-      return { view: 'detail' as const, selectedTest: decodeURIComponent(match[1]) };
+      return decodeURIComponent(match[1]);
     }
-    return { view: 'dashboard' as const, selectedTest: null };
+    return null;
   }, [location.pathname]);
   const [onlyFailures, setOnlyFailures] = useState(false);
   const [currentJobId, setCurrentJobId] = useState<string | null>(null);
   const { setError } = useGlobalError();
 
-  // Restore scroll position when mounting dashboard view (e.g., coming back from another tab)
-  useLayoutEffect(() => {
-    if (view === 'dashboard' && dashboardScrollPosition > 0) {
-      window.scrollTo(0, dashboardScrollPosition);
-    }
-  }, []); // Only on mount
-
-  // Save scroll position on scroll when in dashboard view
   useEffect(() => {
-    if (view !== 'dashboard') {
-      return;
+    const panel = detailPanelRef.current;
+    if (!selectedTest || !panel) return;
+    panel.scrollTop = 0;
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+      panel.scrollIntoView({ block: 'start' });
     }
-
-    const handleScroll = () => {
-      setDashboardScrollPosition(window.scrollY);
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [view, setDashboardScrollPosition]);
+  }, [selectedTest, testsLoading, runsLoading, historyLoading]);
 
   const { data: currentJob } = useRun(currentJobId || '', !!currentJobId);
 
-  // Find the most recent active job
-  const activeJob = useMemo(() => {
-    return runs.find(job => job.status === 'running' || job.status === 'queued');
-  }, [runs]);
+  const activeRuns = useMemo(() => runs.filter(job => job.status === 'running' || job.status === 'queued'), [runs]);
+  const activeTestNames = useMemo(() => new Set(activeRuns.flatMap(job => job.tests)), [activeRuns]);
 
-  // Set of test names currently being run in the active job
-  const activeJobTests = useMemo(() => {
-    return new Set(activeJob?.tests ?? []);
-  }, [activeJob]);
-
-  // Aggregate results for display
+  // Persisted history owns completed results, so deleted results cannot return
+  // from older jobs. Active jobs also provide live results until they finish.
   const resultsMap = useMemo(() => {
-    const map = new Map<string, TestResultModel>();
-
-    // First, seed with persisted history (lowest priority)
-    for (const [name, result] of Object.entries(history)) {
-      map.set(name, result);
+    const map = new Map<string, TestResultModel>(Object.entries(history));
+    for (const run of [...activeRuns].reverse()) {
+      for (const result of run.results) map.set(result.qualified_name, result);
     }
-
-    // Then, add results from historical runs (overrides history)
-    const sortedRuns = [...runs].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
-    for (const run of sortedRuns) {
-      for (const result of run.results) {
-        if (!activeJobTests.has(result.qualified_name)) {
-          map.set(result.qualified_name, result);
-        }
-      }
-    }
-
-    // Finally, add results from the active job (highest priority for tests being run)
-    if (activeJob) {
-      for (const result of activeJob.results) {
-        map.set(result.qualified_name, result);
-      }
-    }
-
     return map;
-  }, [runs, activeJob, activeJobTests, history]);
+  }, [history, activeRuns]);
 
-  // Compute status for each test
   const statusMap = useMemo(() => {
     const map = new Map<string, TestStatus | 'not-run'>();
-
-    const allTestNames = new Set<string>();
-    for (const run of runs) {
-      for (const testName of run.tests) {
-        allTestNames.add(testName);
+    for (const [name, result] of resultsMap) map.set(name, result.passed ? 'passed' : 'failed');
+    // Running takes priority if a test also appears in a queued job.
+    for (const run of activeRuns) {
+      for (const [name, status] of Object.entries(run.test_statuses)) {
+        if (status === 'running' || (status === 'queued' && map.get(name) !== 'running')) map.set(name, status);
       }
     }
-
-    for (const run of runs) {
-      if (run.test_statuses) {
-        for (const [testName, status] of Object.entries(run.test_statuses)) {
-          if (!map.has(testName)) {
-            map.set(testName, status);
-          }
-        }
-      }
-    }
-
-    for (const [name, result] of resultsMap) {
-      if (!map.has(name)) {
-        map.set(name, result.passed ? 'passed' : 'failed');
-      }
-    }
-
-    for (const testName of allTestNames) {
-      if (!map.has(testName)) {
-        map.set(testName, 'not-run');
-      }
-    }
-
     return map;
-  }, [runs, resultsMap]);
+  }, [activeRuns, resultsMap]);
 
   useEffect(() => {
     if (currentJob && (currentJob.status === 'succeeded' || currentJob.status === 'failed')) {
@@ -144,11 +87,11 @@ export function TestingView() {
   }, [currentJob]);
 
   const handleViewDetails = (testName: string) => {
-    saveScrollPosition();
     navigate(`/testing/tests/${encodeURIComponent(testName)}`);
   };
 
   const handleBack = () => {
+    setDetailsExpanded(false);
     navigate('/testing');
   };
 
@@ -182,8 +125,22 @@ export function TestingView() {
     }
   };
 
+  const handleClearTests = async (names: string[]) => {
+    if (isClearingTests || names.some(name => activeTestNames.has(name))) return;
+    setIsClearingTests(true);
+    setClearError(null);
+    try {
+      // Each successful deletion updates its cache even if another request fails.
+      const outcomes = await Promise.allSettled(names.map(name => clearTestHistoryMutation.mutateAsync(name)));
+      const failure = outcomes.find(outcome => outcome.status === 'rejected');
+      if (failure?.status === 'rejected') setClearError(failure.reason);
+    } finally {
+      setIsClearingTests(false);
+    }
+  };
+
   const latestRun = runs[0];
-  const currentError = getErrorMessage(testsError) || getErrorMessage(createRunMutation.error) || latestRun?.error || null;
+  const currentError = getErrorMessage(clearError) || getErrorMessage(clearHistoryMutation.error) || getErrorMessage(testsError) || getErrorMessage(historySummaryError) || getErrorMessage(createRunMutation.error) || latestRun?.error || null;
 
   useEffect(() => {
     setError(currentError);
@@ -219,21 +176,29 @@ export function TestingView() {
 
   return (
     <>
-      {view === 'dashboard' ? (
-        <>
-          <Summary tests={tests} resultsMap={resultsMap} statusMap={statusMap} />
-          <RunControls
-            tests={tests}
-            onlyFailures={onlyFailures}
-            onOnlyFailuresChange={setOnlyFailures}
-            onRunAll={handleRunAll}
-            isRunning={isRunning}
-            onReloadTests={handleReloadTests}
-            isReloadingTests={testsFetching}
-            onClearHistory={handleClearHistory}
-            isClearingHistory={clearHistoryMutation.isPending}
-          />
-          <TestGrid
+      <section aria-label="Testing toolbar" className="rounded-lg border border-slate-200 bg-white">
+      <RunControls
+        tests={tests}
+        onlyFailures={onlyFailures}
+        onOnlyFailuresChange={setOnlyFailures}
+        onRunAll={handleRunAll}
+        isRunning={isRunning}
+        onReloadTests={handleReloadTests}
+        isReloadingTests={testsFetching}
+        onClearHistory={handleClearHistory}
+        isClearingHistory={clearHistoryMutation.isPending || isClearingTests}
+      />
+      <Summary tests={tests} resultsMap={resultsMap} statusMap={statusMap} />
+      </section>
+      <TestSplitPane expanded={detailsExpanded} list={
+        <section aria-label="Test list" className="min-w-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
+          <TestTable
+            selectedTest={selectedTest}
+            compact={!!selectedTest}
+            historySummary={historySummary}
+            onClearTests={handleClearTests}
+            isClearing={isClearingTests || clearHistoryMutation.isPending}
+            activeTestNames={activeTestNames}
             tests={tests}
             resultsMap={resultsMap}
             statusMap={statusMap}
@@ -242,16 +207,30 @@ export function TestingView() {
             onRunTest={handleRunTest}
             onRunModule={handleRunModule}
           />
-        </>
-      ) : selectedTestData ? (
-        <TestDetail
-          test={selectedTestData}
-          result={selectedResult}
-          status={selectedStatus}
-          onBack={handleBack}
-          onRunTest={handleRunTest}
-        />
-      ) : null}
+        </section>
+      } detail={selectedTest ? (
+          <aside ref={detailPanelRef} aria-label="Test details" className="min-w-0 scroll-mt-20 rounded-lg border border-slate-200 bg-slate-100/50 p-3 lg:overflow-y-auto lg:overscroll-contain">
+            {selectedTestData ? (
+              <TestDetail
+                key={selectedTestData.qualified_name}
+                test={selectedTestData}
+                result={selectedResult}
+                status={selectedStatus}
+                expanded={detailsExpanded}
+                onToggleExpanded={() => setDetailsExpanded(value => !value)}
+                clearBlocked={activeTestNames.has(selectedTest)}
+                onBack={handleBack}
+                onRunTest={handleRunTest}
+              />
+            ) : (
+              <div className="p-4 text-sm text-slate-600">
+                <p>This test is not in the current test list.</p>
+                <button type="button" className="mt-3 text-blue-600" onClick={handleBack}>Close details</button>
+              </div>
+            )}
+          </aside>
+        ) : null}
+      />
     </>
   );
 }

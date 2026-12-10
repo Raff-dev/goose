@@ -81,12 +81,10 @@ class Message(BaseModel):
 
 def _extract_token_usage(message: Any) -> TokenUsage | None:
     """Extract token usage from a LangChain AI message's response metadata."""
-    response_metadata = getattr(message, "response_metadata", None)
-    if not response_metadata:
-        return None
-
-    # OpenAI format
-    usage = response_metadata.get("token_usage") or response_metadata.get("usage")
+    usage = getattr(message, "usage_metadata", None)
+    if not usage:
+        response_metadata = getattr(message, "response_metadata", None) or {}
+        usage = response_metadata.get("token_usage") or response_metadata.get("usage")
     if not usage:
         return None
 

@@ -7,11 +7,12 @@ import { MessageInput } from "./MessageInput";
 
 interface ChatPanelProps {
   conversationId: string;
+  title?: string;
   onError: (message: string) => void;
   onConversationUpdate?: () => void;
 }
 
-export function ChatPanel({ conversationId, onError, onConversationUpdate }: ChatPanelProps) {
+export function ChatPanel({ conversationId, title, onError, onConversationUpdate }: ChatPanelProps) {
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [loading, setLoading] = useState(true);
   const [streaming, setStreaming] = useState(false);
@@ -226,9 +227,13 @@ export function ChatPanel({ conversationId, onError, onConversationUpdate }: Cha
   }
 
   return (
-    <div className="flex flex-col h-full min-h-0">
+    <div className="flex h-full min-h-0 flex-1 flex-col">
+      <header className="flex flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-4 py-3">
+        <h2 className="min-w-0 flex-1 break-words text-sm font-semibold text-slate-900">{title ?? conversation.title}</h2>
+        <span className="text-xs text-slate-500">{streaming ? 'Responding…' : `${conversation.messages.length} messages`}</span>
+      </header>
       {/* Messages - only this scrolls */}
-      <div className="flex-1 overflow-y-auto min-h-0">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
         {displayMessages.length === 0 ? (
           <div className="text-center text-gray-500 py-8">
             No messages yet. Start the conversation below.
@@ -248,7 +253,7 @@ export function ChatPanel({ conversationId, onError, onConversationUpdate }: Cha
       </div>
 
       {/* Input - fixed at bottom, never scrolls */}
-      <div className="flex-shrink-0 relative z-10">
+      <div className="relative z-10 shrink-0 border-t border-slate-200 bg-white pt-4">
         <MessageInput
           onSend={handleSendMessage}
           disabled={streaming}

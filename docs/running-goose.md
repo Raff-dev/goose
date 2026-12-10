@@ -150,6 +150,14 @@ The last case covers import errors, a missing exported `app`, or invalid `GooseA
 `gooseapp/conftest.py` is not part of that startup validation. It becomes important later for fixture-backed discovery
 and test execution.
 
+## Queuing tests
+
+Tests execute sequentially. While a test is running, you can queue other tests or
+modules, and the dashboard remains available. Discovery uses the last complete test
+catalogue during execution; each queued test refreshes its source when the worker
+starts it. Refresh the list while idle to discover newly added or removed tests.
+Tool module reloads remain unavailable during execution to protect the active runtime.
+
 ## CLI test loop
 
 You do not need the dashboard to run tests:
@@ -163,3 +171,37 @@ goose test run -v gooseapp.tests
 `goose test` uses the same discovery rules and writes run data under `gooseapp/data/`.
 
 If you want to understand the UI side of the same loop, continue with [`dashboard.md`](dashboard.md).
+
+## Using OpenRouter
+
+Goose accepts a LangChain `BaseChatModel` as `validator_model`. Construct the model
+with the provider integration and pass it directly. Configure the agent independently:
+
+```python
+from langchain.agents import create_agent
+from langchain_openrouter import ChatOpenRouter
+from goose.testing import Goose
+
+agent = create_agent(model=ChatOpenRouter(model="openai/gpt-4o-mini"), tools=tools)
+goose = Goose(
+    agent_query_func=query,
+    validator_model=ChatOpenRouter(model="openai/gpt-4o-mini"),
+)
+```
+
+Set `OPENROUTER_API_KEY` in your environment. The agent model must support tool
+calling; the validator must support structured responses. Goose also accepts ordinary
+LangChain model strings and model instances from other providers.
+
+The bundled example application reads these settings from `.env`:
+
+```dotenv
+GOOSE_MODEL_PROVIDER=openrouter
+OPENROUTER_API_KEY=your-openrouter-key
+GOOSE_AGENT_MODEL=openai/gpt-4o-mini
+GOOSE_VALIDATOR_MODEL=openai/gpt-4o-mini
+```
+
+These provider and model settings belong to the example application. The Goose library
+uses the model passed by its caller. Restart the API after changing example settings.
+The dashboard and local tool lists do not make model requests.

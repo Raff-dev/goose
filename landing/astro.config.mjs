@@ -1,5 +1,6 @@
 import { defineConfig } from "astro/config";
-import tailwind from "@astrojs/tailwind";
+import tailwind from "tailwindcss";
+import autoprefixer from "autoprefixer";
 import sitemap from "@astrojs/sitemap";
 
 const normalizeBasePath = (value) => {
@@ -18,5 +19,8 @@ export default defineConfig({
   output: "static",
   site: siteUrl,
   base: basePath,
-  integrations: [tailwind(), sitemap()],
+  integrations: [sitemap()],
+  vite: {
+    css: { postcss: { plugins: [tailwind(), autoprefixer()] } },
+  },
 });

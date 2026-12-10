@@ -29,13 +29,18 @@ class DjangoTestHooks(TestLifecycleHooks):
         from django.test.utils import (  # type: ignore[attr-defined]  # pylint: disable=import-outside-toplevel
             setup_databases,
             setup_test_environment,
+            teardown_test_environment,
         )
 
         if self._active:
             return
 
         setup_test_environment()
-        self._db_state = setup_databases(verbosity=0, interactive=False, keepdb=True)
+        try:
+            self._db_state = setup_databases(verbosity=0, interactive=False, keepdb=True)
+        except Exception:
+            teardown_test_environment()
+            raise
         self._active = True
 
     def post_test(self, definition: TestDefinition) -> None:  # pylint: disable=unused-argument
@@ -51,12 +56,15 @@ class DjangoTestHooks(TestLifecycleHooks):
         if self._db_state is None:
             return
 
-        # Flush all data to ensure clean state for next test
-        call_command("flush", verbosity=0, interactive=False)
-        teardown_databases(self._db_state, verbosity=0, keepdb=True)
-        self._db_state = None
-        teardown_test_environment()
-        self._active = False
+        try:
+            call_command("flush", verbosity=0, interactive=False)
+        finally:
+            try:
+                teardown_databases(self._db_state, verbosity=0, keepdb=True)
+            finally:
+                self._db_state = None
+                self._active = False
+                teardown_test_environment()
 
 
 __all__ = ["TestLifecycleHooks", "DjangoTestHooks"]

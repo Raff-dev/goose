@@ -42,7 +42,38 @@ The main dashboard view gives you:
 - run summary
 - rerun controls
 - per-test status
+- completed run count, pass rate, and last completion time for each test
 - quick drill-down into a single test
+
+Run statistics use the results retained in history, persist across restarts, and
+refresh when a run finishes or history is deleted. Queued and running tests are
+not counted until their results are saved.
+
+Click a column heading to sort tests within each group; click again to reverse
+the order. The arrow shows the current direction. Missing values appear last.
+The eraser button on the right clears history for one test or the entire group,
+including tests hidden by the failure filter. History cannot be cleared for
+tests belonging to an active job.
+
+Click a row to open its details beside the list. The selected row is highlighted;
+the list and detail panel scroll independently on desktop. The compact list keeps
+name, status, run count, and pass rate visible. Closing the panel restores all
+table columns. Sorting, filtering, and collapsed groups stay in place while
+switching tests. Test URLs open the same split view directly. On narrow screens,
+details appear below the list and selecting a test scrolls to the panel.
+
+Drag the separator to resize the panels; the width is remembered in this browser.
+The focused separator accepts arrow keys, Home, and End. Double-click it to reset
+the split. Expand details to use the full workspace, then restore the split to
+return to the list.
+
+The detail header shows the selected execution's status, duration, and tokens,
+with previous/next execution controls. Trace shows the conversation and tool
+outputs, Expectations shows assertions and tool checks, and Error shows captured
+failure details. Running a new execution remains available while reviewing saved
+results. The top toolbar groups Run all with the page title, places the failure
+filter and maintenance actions on the right, and shows separate running and queued
+counts below.
 
 When a case fails, open the detail view:
 

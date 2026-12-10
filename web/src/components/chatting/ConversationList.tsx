@@ -1,4 +1,5 @@
-import { PlusIcon, TrashIcon } from "@radix-ui/react-icons";
+import { TrashIcon } from "@radix-ui/react-icons";
+import { ActionTooltip } from "../ActionTooltip";
 import type { ConversationSummary } from "../../api/types";
 
 interface ConversationListProps {
@@ -6,7 +7,6 @@ interface ConversationListProps {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onDelete: (id: string) => void;
-  onCreateNew: () => void;
 }
 
 function formatDate(dateStr: string): string {
@@ -29,62 +29,34 @@ export function ConversationList({
   selectedId,
   onSelect,
   onDelete,
-  onCreateNew,
 }: ConversationListProps) {
   return (
-    <div className="bg-white border border-gray-200 rounded-lg overflow-hidden">
-      <div className="p-4 border-b border-gray-200 flex items-center justify-between">
-        <h3 className="font-semibold text-gray-900">Conversations</h3>
-        <button
-          onClick={onCreateNew}
-          className="flex items-center gap-1 px-3 py-1.5 text-sm font-medium text-white bg-blue-500 rounded-md hover:bg-blue-600 transition-colors"
-        >
-          <PlusIcon className="w-4 h-4" />
-          New
-        </button>
+    <section aria-label="Conversation list" className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border border-slate-200 bg-white">
+      <div className="border-b border-slate-200 bg-slate-50 px-4 py-3">
+        <h2 className="text-sm font-semibold text-slate-900">Conversations</h2>
       </div>
-
-      <div className="divide-y divide-gray-100 max-h-[500px] overflow-y-auto">
+      <div className="max-h-72 divide-y divide-slate-100 overflow-y-auto overscroll-contain lg:max-h-none lg:flex-1">
         {conversations.length === 0 ? (
-          <div className="p-6 text-center text-gray-500 text-sm">
-            No conversations yet. Click "New" to start chatting.
+          <div className="p-6 text-center text-sm text-slate-500">
+            No conversations yet. Click "New chat" to start chatting.
           </div>
         ) : (
           conversations.map((conv) => (
-            <div
-              key={conv.id}
-              onClick={() => onSelect(conv.id)}
-              className={`p-3 cursor-pointer transition-colors group ${
-                selectedId === conv.id
-                  ? "bg-blue-50 border-l-2 border-blue-500"
-                  : "hover:bg-gray-50"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex-1 min-w-0">
-                  <p className="font-medium text-gray-900 truncate">{conv.title}</p>
-                  <p className="text-xs text-gray-500 mt-1">
-                    {conv.agent_name}
-                  </p>
-                  <p className="text-xs text-gray-400 mt-0.5">
-                    {conv.message_count} messages · {formatDate(conv.updated_at)}
-                  </p>
-                </div>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onDelete(conv.id);
-                  }}
-                  className="p-1 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
-                  title="Delete conversation"
-                >
-                  <TrashIcon className="w-4 h-4" />
+            <div key={conv.id} className={`group flex items-center gap-2 border-l-2 px-3 py-1 transition-colors ${selectedId === conv.id ? "border-blue-500 bg-blue-50" : "border-transparent hover:bg-slate-50"}`}>
+              <button type="button" onClick={() => onSelect(conv.id)} aria-current={selectedId === conv.id ? "true" : undefined} className="min-w-0 flex-1 rounded py-2 text-left focus-visible:outline-blue-500">
+                <p className="truncate text-sm font-medium text-slate-900">{conv.title}</p>
+                <p className="mt-1 truncate text-xs text-slate-500">{conv.agent_name}</p>
+                <p className="mt-0.5 text-xs text-slate-500">{conv.message_count} messages · {formatDate(conv.updated_at)}</p>
+              </button>
+              <ActionTooltip content="Delete conversation">
+                <button type="button" onClick={() => onDelete(conv.id)} aria-label={`Delete conversation: ${conv.title}`} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-400 hover:bg-red-50 hover:text-red-600 focus-visible:outline-blue-500">
+                  <TrashIcon className="h-4 w-4" />
                 </button>
-              </div>
+              </ActionTooltip>
             </div>
           ))
         )}
       </div>
-    </div>
+    </section>
   );
 }

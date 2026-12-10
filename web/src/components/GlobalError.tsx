@@ -88,9 +88,9 @@ export function GlobalError({ error, errorKey }: GlobalErrorProps) {
                 </svg>
               </div>
               <div className="min-w-[200px] flex-1">
-                <p className="text-lg font-semibold text-red-800">Test Suite Error</p>
+                <p className="text-lg font-semibold text-red-800">Goose Error</p>
                 <p className="mt-1 text-sm text-slate-600">
-                  Failed to load tests. Check the stack trace below for details.
+                  The operation could not be completed. See the details below.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -133,7 +133,7 @@ export function GlobalError({ error, errorKey }: GlobalErrorProps) {
                   type="button"
                   onClick={handleCopy}
                   className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 shadow-sm transition hover:text-slate-900"
-                  aria-label="Copy stack trace"
+                  aria-label="Copy error details"
                   aria-live="polite"
                 >
                   <svg className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">

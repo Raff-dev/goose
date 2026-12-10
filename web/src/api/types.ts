@@ -132,3 +132,9 @@ export interface StreamEvent {
   type: 'message' | 'token' | 'tool_call' | 'tool_output' | 'message_end' | 'error';
   data: Record<string, unknown>;
 }
+
+export interface TestHistorySummary {
+  run_count: number;
+  passed_count: number;
+  last_run_at: string | null;
+}
