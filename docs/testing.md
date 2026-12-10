@@ -5,7 +5,8 @@ Goose is built around ordinary Python test functions plus `goose.case(...)`.
 Use the scaffold README's mental model: **think of Goose as pytest for LLM agents.**
 
 If you want the shortest integration path, start with [`getting-started.md`](getting-started.md) first and come back to
-this page as reference.
+this page as reference. To have an AI assistant design and write these tests for you, see
+[`writing-tests-with-ai.md`](writing-tests-with-ai.md).
 
 ## Test discovery
 
@@ -59,35 +60,14 @@ The three fields do different jobs:
 - `expectations` - natural-language assertions validated against the response
 - `expected_tool_calls` - an optional tool audit using tool names
 
+`expectations=[]` still invokes the validator. Configure the models and credentials for both the agent
+and the validator even for cases that rely on Python assertions.
+
 ## The query function contract behind `goose.case(...)`
 
-`goose.case(...)` only defines the test. When the case executes, Goose takes the `query=` string and passes it into
-the callable you registered as `agent_query_func` in `gooseapp/conftest.py`.
-
-Example:
-
-```python
-from goose.testing.models.messages import AgentResponse, Message, ToolCall
-
-
-def query(message: str) -> AgentResponse:
-    result = run_my_agent(message)
-
-    return AgentResponse(
-        messages=[
-            Message(
-                type="ai",
-                content=result.text,
-                tool_calls=[
-                    ToolCall(
-                        name="get_product_details",
-                        args={"product_name": "Hiking Boots"},
-                    )
-                ],
-            )
-        ]
-    )
-```
+`goose.case(...)` executes immediately. It passes the `query=` string into the callable registered as
+`agent_query_func`, validates the response, and returns `None`. The runner retrieves the recorded case
+after the test function finishes. Keep one case per test function.
 
 What Goose passes in:
 
@@ -100,8 +80,9 @@ What Goose expects back:
 - `tool_calls=[...]` on AI messages if you want `expected_tool_calls=[...]` to work
 - optional `Message(type="tool", ...)` entries if you want richer transcripts
 
-The human message is optional in the return value because Goose already knows the test input. The most important pieces
-are the final AI message and any tool calls you want audited.
+Record actual calls and results from the agent; never insert expected calls into the adapter output.
+Include the human prompt and tool-result messages when the judge needs that context: the validator reads
+the returned transcript and expectations, without separate database access.
 
 If your app already returns a LangChain-style payload, normalize it instead of rebuilding the structure manually:
 
@@ -253,7 +234,8 @@ What the current implementation validates:
 - expected tool calls are compared by **tool name**
 - order is **not** validated
 - extra actual tool calls are allowed
-- the test only fails when expected tools are missing
+- the tool-name check fails when expected names are missing
+- arguments, counts, successful execution and absence are not checked; `[]` does not forbid tools
 
 Accepted input shapes include:
 
@@ -275,7 +257,7 @@ outcome.
 
 ## Lifecycle hooks
 
-If your tests need setup and teardown around each case, attach `hooks=` when you build the Goose fixture.
+If your tests need setup and teardown around each test function, attach `hooks=` when you build the Goose fixture.
 
 The repo example uses `DjangoTestHooks()`:
 
@@ -287,8 +269,13 @@ return Goose(
 )
 ```
 
-`DjangoTestHooks` runs Django's test environment before each case and flushes it afterward. If you need custom
-behavior, implement your own `TestLifecycleHooks` with `pre_test(...)` and `post_test(...)`.
+`DjangoTestHooks` sets up Django's test database before each test function, then flushes it and tears down
+the test environment afterward. Default `TestLifecycleHooks` do nothing; implement `pre_test(...)` and
+`post_test(...)` for other stacks. These hooks do not sandbox external services.
+
+The runner resolves argument fixtures before `pre_test`, then runs autouse fixtures and the test body.
+Keep DB access out of argument/dependency fixture construction. Seed after isolation is established,
+for example in an autouse fixture that is not also requested as an argument or dependency.
 
 ## Debugging failures
 

@@ -128,6 +128,7 @@ goose-dashboard
 - **LangChain / LangGraph integration**: [`docs/integrations/langchain.md`](docs/integrations/langchain.md)
 - **Scaffold details**: [`docs/goose-init.md`](docs/goose-init.md)
 - **Writing tests**: [`docs/testing.md`](docs/testing.md)
+- **Writing tests with an AI assistant**: [`docs/writing-tests-with-ai.md`](docs/writing-tests-with-ai.md)
 - **Running the API and CLI loop**: [`docs/running-goose.md`](docs/running-goose.md)
 - **Using the dashboard**: [`docs/dashboard.md`](docs/dashboard.md)
 
