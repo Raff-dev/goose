@@ -98,7 +98,7 @@ jobs:
       - name: Install npm with Trusted Publishing support
         run: npm install --global npm@11.21.0 --ignore-scripts
       - name: Publish dashboard through GitHub OIDC
-        run: npm publish npm-dist/*.tgz --ignore-scripts --access public --provenance
+        run: npm publish ./npm-dist/*.tgz --ignore-scripts --access public --provenance
 
   publish-pypi:
     needs: build
