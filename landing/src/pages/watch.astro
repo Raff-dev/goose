@@ -1,0 +1,67 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import DashboardVideo from "../components/DashboardVideo.astro";
+import { withBase } from "../lib/paths.ts";
+
+const transcript = [
+  {
+    title: "Overview",
+    text: "Goose helps you test and debug an agent in one place. Start in Testing. Tests are grouped by module, with run counts, pass rates, duration, and token usage. Click a column heading to sort the results.",
+  },
+  {
+    title: "Run and queue",
+    text: "Click the blue play icon to run a single test. While it runs, queue another. The summary tracks running and queued tests. You can also run a whole group, or the entire suite.",
+  },
+  {
+    title: "Inspect the evidence",
+    text: "Click a row to open its details on the right. Expectations show which checks passed, including required tool calls. Switch to Trace to inspect the conversation, arguments, and tool results. The history selector lets you compare saved executions.",
+  },
+  {
+    title: "Understand a failure",
+    text: "Turn on Only failures to focus the list. This example deliberately expects the wrong stock level. Open it to see which expectation failed and why. That explanation points you toward the behavior to investigate.",
+  },
+  {
+    title: "Try a tool directly",
+    text: "In Tooling, select check inventory. Enter Hiking Boots and click Invoke. The result panel shows the output, so you can inspect the tool directly, without running a full agent test.",
+  },
+  {
+    title: "Chat and iterate",
+    text: "In Chat, start a new conversation and ask for the price of Hiking Boots. Inspect the response, then return to your tests. Test the behavior, inspect the evidence, and debug in one place.",
+  },
+];
+---
+
+<BaseLayout
+  title="Goose dashboard walkthrough — Testing, Tooling and Chat"
+  description="Watch Goose run agent tests, inspect expectations and execution traces, invoke tools, and chat with an agent. English narration and captions."
+>
+  <main class="container-shell py-8 sm:py-12">
+    <nav aria-label="Page navigation" class="flex flex-wrap items-center justify-between gap-4">
+      <a href={withBase("/")} class="anchor-link">← Goose</a>
+      <a href="https://github.com/Raff-dev/goose#readme" class="text-link">Get started on GitHub</a>
+    </nav>
+
+    <header class="mb-8 mt-12 max-w-3xl">
+      <p class="eyebrow">Dashboard walkthrough</p>
+      <h1 class="section-title mt-3">Test, inspect and debug your agent.</h1>
+      <p class="section-copy mt-5">
+        Follow a real session through Testing, Tooling and Chat. See how to run tests,
+        understand a failure, and inspect what the agent actually did.
+      </p>
+    </header>
+
+    <DashboardVideo />
+
+    <section aria-labelledby="transcript-title" class="mx-auto mt-14 max-w-3xl pb-10">
+      <h2 id="transcript-title" class="text-2xl font-bold tracking-tight">Transcript</h2>
+      <div class="mt-6 space-y-6">
+        {transcript.map((section) => (
+          <section>
+            <h3 class="font-semibold text-foreground">{section.title}</h3>
+            <p class="mt-2 leading-relaxed text-muted-foreground">{section.text}</p>
+          </section>
+        ))}
+      </div>
+    </section>
+  </main>
+</BaseLayout>

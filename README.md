@@ -25,15 +25,11 @@
   <a href="https://raff-dev.github.io/goose"><strong>Visit the landing page</strong></a>
 </p>
 
-## What it looks like
+## See Goose in action
 
-![Goose dashboard overview](images/dashboard_view.jpg)
+[![Watch the Goose dashboard walkthrough](https://raw.githubusercontent.com/Raff-dev/goose/main/landing/public/videos/goose-dashboard-walkthrough-v4.webp)](https://raff-dev.github.io/goose/watch/)
 
-![Goose testing detail](images/dashboard_testing_detail.jpg)
-
-![Goose tools and invocation results](images/dashboard_tooling.jpg)
-
-![Goose agent chat with tool calls](images/dashboard_chat.jpg)
+[Watch the walkthrough](https://raff-dev.github.io/goose/watch/) — run and queue tests, inspect expectations and traces, invoke tools, and chat with an agent. English narration and captions.
 
 ## Why Goose?
 

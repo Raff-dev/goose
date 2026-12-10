@@ -1,11 +1,12 @@
 ---
 import { site } from "../../data/site.ts";
 import { withBase } from "../../lib/paths.ts";
+import DashboardVideo from "../DashboardVideo.astro";
 
 const section = site.presentation.opening;
 ---
 
-<section id="manual" class="presentation-slide overflow-hidden">
+<section id="manual" class="presentation-slide overflow-hidden pb-16 pt-32 sm:pt-36 lg:py-28">
   <img
     src={withBase("/images/goos_transparent.png")}
     alt=""
@@ -13,13 +14,17 @@ const section = site.presentation.opening;
     class="pointer-events-none absolute bottom-[-5rem] right-[-6rem] hidden w-[20rem] opacity-[0.15] lg:block xl:w-[30rem]"
   />
 
-  <div class="container-shell relative z-10">
-    <div class="max-w-4xl">
+  <div class="container-shell relative z-10 grid gap-10 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-center lg:gap-12">
+    <div class="max-w-2xl">
       <p class="presentation-kicker">{section.step} / {section.eyebrow}</p>
-      <h1 class="mt-4 max-w-4xl text-4xl font-bold tracking-tight text-foreground sm:text-5xl lg:text-6xl">
+      <h1 class="mt-4 text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
         {section.title}
       </h1>
-      <p class="mt-8 max-w-2xl text-xl leading-relaxed text-slate-200 sm:text-2xl">{section.support}</p>
+      <p class="mt-6 text-lg leading-relaxed text-slate-200 sm:text-xl">{section.support}</p>
+    </div>
+    <div id="demo" class="min-w-0 scroll-mt-28" aria-labelledby="demo-title">
+      <h2 id="demo-title" class="mb-4 text-xl font-semibold text-foreground">See Goose in action</h2>
+      <DashboardVideo compact />
     </div>
   </div>
 </section>

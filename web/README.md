@@ -21,21 +21,11 @@ This package provides the **web dashboard** for [LLM Goose](https://github.com/R
 - **Chat View** — Chat with your agents directly in the browser
 - **Full Execution Traces** — See every tool call, response, and validation result
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/Raff-dev/goose/main/images/dashboard_view.jpg" alt="Goose test table with execution history" width="100%">
-</p>
+## Watch the dashboard walkthrough
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/Raff-dev/goose/main/images/dashboard_testing_detail.jpg" alt="Goose test expectations and tool calls" width="100%">
-</p>
+[![Watch the Goose dashboard walkthrough](https://raw.githubusercontent.com/Raff-dev/goose/main/landing/public/videos/goose-dashboard-walkthrough-v4.webp)](https://raff-dev.github.io/goose/watch/)
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/Raff-dev/goose/main/images/dashboard_tooling.jpg" alt="Goose tools and invocation results" width="100%">
-</p>
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/Raff-dev/goose/main/images/dashboard_chat.jpg" alt="Goose agent chat with tool calls" width="100%">
-</p>
+[Watch the walkthrough](https://raff-dev.github.io/goose/watch/) — run and queue tests, inspect expectations and traces, invoke tools, and chat with an agent. English narration and captions.
 
 ## Install
 

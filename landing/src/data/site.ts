@@ -126,15 +126,15 @@ export const site = {
       screenshots: [
         {
           src: "/images/dashboard_testing.png",
-          alt: "Goose dashboard testing history view",
+          alt: "Goose Testing table grouped by module, with run counts, pass rates and execution metrics",
           label: "Testing overview",
-          caption: "Reopen the run, rerun the case, and keep the failure history attached.",
+          caption: "Run individual tests or groups and compare pass rates, duration and token usage.",
         },
         {
           src: "/images/dashboard_testing_detail.png",
-          alt: "Goose dashboard testing trace detail view",
+          alt: "Goose Testing list beside an execution trace with the prompt, tool call and answer",
           label: "Trace detail",
-          caption: "Drop into the exact path once the failing run is on screen.",
+          caption: "Inspect the prompt, tool arguments, output and final answer beside the test list.",
         },
       ],
     },
@@ -246,9 +246,9 @@ export const site = {
       screenshots: [
         {
           src: "/images/dashboard_tooling.png",
-          alt: "Goose dashboard tooling view",
+          alt: "Goose Tooling with check_inventory selected and a Hiking Boots stock result of 8",
           label: "Tooling overview",
-          caption: "Real arguments in, real output out, without the full-agent detour.",
+          caption: "Invoke check_inventory directly and inspect the returned stock value.",
         },
       ],
     },
@@ -261,9 +261,9 @@ export const site = {
       screenshots: [
         {
           src: "/images/dashboard_chat.png",
-          alt: "Goose dashboard chat replay view",
+          alt: "Goose Chat conversation showing Hiking Boots tool output and a $150 answer",
           label: "Chat replay",
-          caption: "See the request, the tool activity, and the response before you lock it into coverage.",
+          caption: "Follow a conversation from its prompt through the product lookup to the final answer.",
         },
       ],
     },

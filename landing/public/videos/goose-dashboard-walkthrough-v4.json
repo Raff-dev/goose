@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "source_project": "creative-hub/demos/goose-dashboard-walkthrough",
+  "export_version": "v4",
+  "presentation": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "caption_layout": "transparent-overlay"
+  },
+  "files": [
+    {
+      "file": "goose-dashboard-walkthrough-v4.mp4",
+      "sha256": "535044caf139caa96566482000c7296ce984ed7284be4c6424b1114a119bee85",
+      "size_bytes": 8493010
+    },
+    {
+      "file": "goose-dashboard-walkthrough-v4.webp",
+      "sha256": "17c1d22c004b6fc216f26d0bf7d4403a8f6b3cc5b409bca5e69d6843b27e4eb6",
+      "size_bytes": 54680
+    },
+    {
+      "file": "goose-dashboard-walkthrough-v4.vtt",
+      "sha256": "73468b4a95db3da9f3b9cc0feead892f5def796f0025e9f8f57f94205a6f59bf",
+      "size_bytes": 3564
+    }
+  ]
+}
