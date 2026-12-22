@@ -37,15 +37,15 @@ class Goose:
     def case(
         self,
         query: str,
-        expectations: list[str],
+        expectations: list[str] | None = None,
         *,
         expected_tool_calls: list[ExpectedToolCall] | None = None,
     ) -> None:
-        """Build a test case and execute it immediately."""
+        """Run the agent and check required tools. Only nonempty expectations invoke the judge."""
 
         self._test_case = TestCase(
             query_message=query,
-            expectations=expectations,
+            expectations=expectations or [],
             expected_tool_calls=expected_tool_calls,
         )
 
@@ -61,6 +61,9 @@ class Goose:
 
         self._test_case.last_response = response
         self._test_case.validate_tool_calls(actual_tool_call_names=response.tool_call_names)
+
+        if not self._test_case.expectations:
+            return
 
         evaluation = self._get_validation_agent().evaluate(
             agent_output=response, expectations=self._test_case.expectations

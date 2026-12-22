@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
-from typing import Any
+from collections.abc import Callable, Mapping, Sequence
+from typing import Any, TypeAlias
+
+from langchain_core.tools import BaseTool
+
+RegisteredTool: TypeAlias = BaseTool | Callable[..., Any]
 
 
 class GooseApp:
@@ -42,8 +46,8 @@ class GooseApp:
 
     def __init__(
         self,
-        tools: Sequence[Callable[..., Any]] | None = None,
-        tool_groups: dict[str, Sequence[Callable[..., Any]]] | None = None,
+        tools: Sequence[RegisteredTool] | None = None,
+        tool_groups: Mapping[str, Sequence[RegisteredTool]] | None = None,
         *,
         agents: Sequence[Any] | None = None,
         reload_targets: list[str] | None = None,
@@ -74,7 +78,7 @@ class GooseApp:
 
         # Build tool name -> group mapping and collect all tools
         self._tool_groups: dict[str, str] = {}
-        tools_list: list[Callable[..., Any]] = []
+        tools_list: list[RegisteredTool] = []
 
         if tool_groups:
             for group_name, group_tools in tool_groups.items():
@@ -86,7 +90,7 @@ class GooseApp:
         elif tools:
             tools_list = list(tools)
 
-        self.tools: list[Callable[..., Any]] = tools_list
+        self.tools: list[RegisteredTool] = tools_list
 
         # Process agents - assign sequential IDs and build lookup dict
         self._agents_by_id: dict[str, dict[str, Any]] = {}

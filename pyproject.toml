@@ -1,6 +1,6 @@
 [project]
 name = "llm-goose"
-version = "0.3.0"
+version = "0.3.1"
 description = "LLM testing framework for validating agent behavior and tool usage"
 license = "MIT"
 authors = [{ name = "Rafał Łazicki", email = "rafal.lazicki99@gmail.com" }]
@@ -89,7 +89,7 @@ where = ["."]
 include = ["goose*"]
 
 [tool.setuptools.package-data]
-goose = ["**/*.py"]
+goose = ["**/*.py", "scaffolding/template/README.md"]
 
 [tool.black]
 line-length = 120

@@ -2,9 +2,14 @@ from __future__ import annotations
 
 from unittest import mock
 
+import pytest
+
+from goose.testing.api.persistence import TestRunStore
+from goose.testing.api.schema import TestResultModel
 from goose.testing.engine import Goose
+from goose.testing.errors import ToolCallValidationError
 from goose.testing.hooks import TestLifecycleHooks
-from goose.testing.models.messages import AgentResponse, Message
+from goose.testing.models.messages import AgentResponse, Message, ToolCall
 from goose.testing.models.tests import TestDefinition, TestResult
 from goose.testing.runner import execute_test
 
@@ -79,6 +84,38 @@ def test_execute_test_captures_exceptions(monkeypatch):
     assert result.error_type is not None
 
 
+@pytest.mark.parametrize("kwargs", [{}, {"expectations": None}, {"expectations": []}], ids=["omitted", "none", "empty"])
+def test_case_without_expectations_skips_judge_and_records_trace(tmp_path, kwargs):
+    response = AgentResponse(messages=[Message(type="ai", tool_calls=[ToolCall(name="search", args={"id": 2})])])
+    query = mock.Mock(return_value=response)
+    goose = Goose(agent_query_func=query)
+    with mock.patch("goose.testing.engine.AgentValidator") as validator:
+        goose.case(query="Find item 2", expected_tool_calls=["search"], **kwargs)
+        validator.assert_not_called()
+    query.assert_called_once_with("Find item 2")
+
+    result = TestResult(definition=_definition(), duration=1, test_case=goose.consume_test_case())
+    TestRunStore(tmp_path).add_run("run-1", TestResultModel.from_result(result))
+    store = TestRunStore(tmp_path)
+    saved = store.get_latest_results()[result.name]
+    assert saved.passed
+    assert saved.query == "Find item 2"
+    assert saved.expectations == []
+    assert saved.expected_tool_calls == ["search"]
+    assert saved.response == response.model_dump(mode="json")
+    assert store.get_runs_for_test(result.name)[0].result == saved
+
+
+def test_case_without_expectations_still_requires_tools():
+    response = AgentResponse(messages=[Message(type="ai", content="hello")])
+    goose = Goose(agent_query_func=lambda query: response)
+    with mock.patch("goose.testing.engine.AgentValidator") as validator:
+        with pytest.raises(ToolCallValidationError, match="search"):
+            goose.case(query="Find item 2", expectations=[], expected_tool_calls=["search"])
+        validator.assert_not_called()
+    assert goose.consume_test_case().last_response is response
+
+
 def test_goose_case_initializes_validator_only_during_evaluation(monkeypatch):
     validator_instance = mock.Mock()
     validator_instance.evaluate.return_value = mock.Mock(
@@ -95,6 +132,7 @@ def test_goose_case_initializes_validator_only_during_evaluation(monkeypatch):
     validator_cls.assert_not_called()
 
     goose.case(query="hi", expectations=["Responded"], expected_tool_calls=None)
+    goose.case(query="hi", expectations=[])
 
     validator_cls.assert_called_once_with(chat_model="gpt-4o-mini")
     validator_instance.evaluate.assert_called_once_with(agent_output=response, expectations=["Responded"])
@@ -118,8 +156,6 @@ def test_autouse_failure_is_reported_and_hooks_are_cleaned_up(monkeypatch):
 
 
 def test_django_setup_failure_releases_environment():
-    import pytest
-
     from goose.testing.hooks import DjangoTestHooks
 
     hooks = DjangoTestHooks()
@@ -135,8 +171,6 @@ def test_django_setup_failure_releases_environment():
 
 
 def test_django_flush_failure_still_releases_database_and_environment():
-    import pytest
-
     from goose.testing.hooks import DjangoTestHooks
 
     hooks = DjangoTestHooks()
