@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from langchain_core.tools import BaseTool, tool
+
 from goose.core.app import GooseApp
 
 
@@ -50,6 +52,15 @@ class TestGooseAppInit:
         assert len(app.tools) == 2
         assert app.tools[0] is sample_tool_1
         assert app.tools[1] is sample_tool_2
+
+    def test_init_with_langchain_tools(self) -> None:
+        search = tool(sample_tool_1)
+        groups: dict[str, list[BaseTool]] = {"Products": [search]}
+
+        assert GooseApp(tools=groups["Products"]).tools == [search]
+        app = GooseApp(tool_groups=groups)
+        assert app.tools == [search]
+        assert app.get_tool_group(search.name) == "Products"
 
     def test_tools_and_tool_groups_mutually_exclusive(self) -> None:
         """Cannot specify both tools and tool_groups."""

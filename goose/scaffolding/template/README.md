@@ -27,6 +27,13 @@ Use them in this order:
 3. `goose api` - start the Goose backend API for testing, tooling, and chat
 4. `goose-dashboard` - open the dashboard UI in a second terminal
 
+## Choosing checks
+
+Use Python assertions for exact values, tool arguments and database changes. Add
+`expectations` when you need a model to evaluate the meaning of the response.
+Omit `expectations` or pass `[]` or `None` to skip the judge. The agent still
+runs and Goose still checks `expected_tool_calls`.
+
 ## Canonical docs
 
 For the full workflow, use the main Goose docs:
@@ -35,5 +42,6 @@ For the full workflow, use the main Goose docs:
 - LangChain / LangGraph path: <https://github.com/Raff-dev/goose/blob/main/docs/integrations/langchain.md>
 - scaffold contract: <https://github.com/Raff-dev/goose/blob/main/docs/goose-init.md>
 - writing tests: <https://github.com/Raff-dev/goose/blob/main/docs/testing.md>
+- writing tests with AI: <https://github.com/Raff-dev/goose/blob/main/docs/writing-tests-with-ai.md>
 - running the backend and CLI loop: <https://github.com/Raff-dev/goose/blob/main/docs/running-goose.md>
 - using the dashboard: <https://github.com/Raff-dev/goose/blob/main/docs/dashboard.md>

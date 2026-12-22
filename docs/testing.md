@@ -57,11 +57,19 @@ def test_price_lookup_hiking_boots(goose: Goose) -> None:
 The three fields do different jobs:
 
 - `query` - the user message sent to your agent
-- `expectations` - natural-language assertions validated against the response
+- `expectations` - optional natural-language criteria for the LLM judge
 - `expected_tool_calls` - an optional tool audit using tool names
 
-`expectations=[]` still invokes the validator. Configure the models and credentials for both the agent
-and the validator even for cases that rely on Python assertions.
+Omit `expectations` or pass `[]` or `None` to skip the LLM judge. Goose still calls the agent, checks
+required tool names and records the response in the test history. Your agent can still incur model costs.
+
+```python
+goose.case(query="Show me the details for Hiking Boots.", expected_tool_calls=[get_product_details])
+```
+
+This checks that the agent called `get_product_details`. Use Python assertions to check its arguments and
+results. Add expectations only for claims that need semantic judgment. Without tool requirements,
+expectations or custom assertions, a successful agent call alone passes the test.
 
 ## The query function contract behind `goose.case(...)`
 

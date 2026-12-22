@@ -7,9 +7,9 @@ Start with a working `query(message: str) -> AgentResponse` adapter and a regist
 ## Choose evidence that proves the contract
 
 Goose runs ordinary Python test functions through its own runner. `goose.case(...)` calls your adapter
-immediately, checks recorded tool names, and invokes an LLM validator. It returns `None`. The runner
-captures exceptions, including plain `AssertionError`, and makes execution results available to the
-CLI or dashboard. See [`testing.md`](testing.md) for fixture and discovery details.
+immediately, checks recorded tool names and invokes an LLM judge only for nonempty `expectations`.
+It returns `None`. The runner captures exceptions, including plain `AssertionError`, and makes execution
+results available to the CLI or dashboard. See [`testing.md`](testing.md) for fixture and discovery details.
 
 | Mechanism | What it proves | Limits |
 | --- | --- | --- |
@@ -26,8 +26,8 @@ Language, tone and grounding can require semantic judgment; they are not automat
 For writes, assert the resulting database state even when also checking the confirmation message.
 
 Keep one `goose.case(...)` per test function. Goose retains only the last case for the runner, and
-lifecycle hooks run around the test function, not around each case. `expectations=[]` removes semantic
-criteria but **still invokes the validator**; it does not remove model cost or credential requirements.
+lifecycle hooks run around the test function. Omit `expectations` or pass `[]` or `None` to skip the judge.
+The agent still runs and Goose records its response.
 
 ## The prompt
 
@@ -47,7 +47,7 @@ First inspect the repository:
 For each test:
 1. State the contract and the evidence that would prove it. Use a realistic user message as query.
    Supply context/history through the adapter or safe setup rather than inventing query arguments.
-2. Call goose.case(query=..., expectations=[...], expected_tool_calls=[...]) once.
+2. Call goose.case(query=..., expected_tool_calls=[...]) once. Add expectations only when needed.
    It executes immediately and returns None. A validation failure raises before later assertions run.
 3. Assert machine-readable outcomes and side effects in Python. Reading unchanged fixture data alone
    does not verify the agent. Compare before/after state and identify the specific records affected.
@@ -73,9 +73,8 @@ Isolation and execution:
   external services. Never point destructive setup at production or shared demo data.
 - Keep the agent, prompts and tools real for end-to-end behavior checks. Separate stubbed integration
   checks and report their limits; never claim they establish live model behavior.
-- Configure credentials for both the agent and validator providers, e.g. OPENAI_API_KEY or
-  OPENROUTER_API_KEY. Reuse user-supplied model objects; do not invent a model resolver API.
-  expectations=[] still invokes the validator. Keep credentials out of code, logs and commits.
+- Configure credentials for the agent provider and for the judge if you supply semantic expectations.
+  Reuse user-supplied model objects. Keep credentials out of code, logs and commits.
 - Missing credentials are a named blocker or explicit setup failure. Returning before case() is reported
   as PASS, not SKIP. Do not catch assertion/validation failures just to keep the run green.
 - If a run disagrees with the contract, report the discrepancy. Do not weaken assertions to match it.

@@ -13,9 +13,9 @@ The goose.case() method:
     query: str
         The message to send to your agent.
 
-    expectations: list[str]
-        Natural language descriptions of what the response should contain.
-        An LLM validator checks if the agent's response meets these.
+    expectations: list[str] | None
+        Optional criteria for the LLM judge. Omit this argument or pass [] or None
+        to run just the agent, tool checks and your Python assertions.
 
     expected_tool_calls: list | None
         Optional list of expected tools the agent should have called.
